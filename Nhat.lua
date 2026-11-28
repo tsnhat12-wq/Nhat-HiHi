@@ -1603,201 +1603,283 @@ end)
 ToggleBtn.MouseButton1Click:Connect(ToggleMainMenu)
 
 -- ===================================================
--- ĐOẠN 3B & 4A: HỆ THỐNG 5 TAB TRÊN MAINMENU
+-- ĐOẠN 3B & 4A: MAINMENU CHỮ NHẬT (4 TAB), 2 CỘT FARMING, DROPDOWN & AUTO EQUIP
 -- ===================================================
-local BLUE=Color3.fromRGB(0,170,255)
-local OFF_BG=Color3.fromRGB(35,40,48)
-local ON_BG=Color3.fromRGB(0,170,255)
-local CARD_BG=Color3.fromRGB(25,35,50)
-local CARD_STROKE=Color3.fromRGB(0,120,200)
-local TEXT_COLOR=Color3.fromRGB(100,200,255)
+SeaGui.DisplayOrder = 2147483647
+SeaGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
--- Ẩn nút ⚙️ cũ nếu có để tránh rối khi đã có Tab Cài đặt
-local oldSettingsBtn=MainMenu:FindFirstChild("SettingsButton")
-if oldSettingsBtn then oldSettingsBtn.Visible=false end
+local BLUE = Color3.fromRGB(0, 170, 255)
+local OFF_BG = Color3.fromRGB(35, 40, 48)
+local ON_BG = Color3.fromRGB(0, 170, 255)
+local CARD_BG = Color3.fromRGB(25, 35, 50)
+local CARD_STROKE = Color3.fromRGB(0, 120, 200)
+local TEXT_COLOR = Color3.fromRGB(100, 200, 255)
 
-local SettingsGui=Instance.new("Frame",SeaGui)
-local SettingsOpenSize=UDim2.new(0,180,0,195)
-SettingsGui.Name="SettingsGui"
-SettingsGui.Size=SettingsOpenSize
-SettingsGui.Visible=false
+-- Chỉnh MainMenu thành hình chữ nhật ngang & ZIndex cao tránh bị GUI khác đè
+MainMenuOpenSize = UDim2.new(0, 360, 0, 285)
+MainMenuClosedSize = UDim2.new(0, 260, 0, 200)
+MainMenu.ZIndex = 100
+Title.ZIndex = 102
 
--- Thanh chọn Tab nằm ngang phía dưới Title của MainMenu
-local TabBar=Instance.new("ScrollingFrame",MainMenu)
-TabBar.Name="TabBar"
-TabBar.Size=UDim2.new(1,-10,0,28)
-TabBar.Position=UDim2.new(0,5,0,34)
-TabBar.BackgroundTransparency=1
-TabBar.BorderSizePixel=0
-TabBar.ScrollBarThickness=2
-TabBar.ScrollingDirection=Enum.ScrollingDirection.X
-TabBar.CanvasSize=UDim2.new(0,0,0,0)
-TabBar.AutomaticCanvasSize=Enum.AutomaticSize.X
-TabBar.ZIndex=5
+-- Dọn dẹp GUI/Scroll cũ nếu có
+local oldSettingsBtn = MainMenu:FindFirstChild("SettingsButton")
+if oldSettingsBtn then oldSettingsBtn:Destroy() end
+if Scroll then Scroll:Destroy() end
 
-local TabBarLayout=Instance.new("UIListLayout",TabBar)
-TabBarLayout.FillDirection=Enum.FillDirection.Horizontal
-TabBarLayout.SortOrder=Enum.SortOrder.LayoutOrder
-TabBarLayout.Padding=UDim.new(0,5)
-TabBarLayout.VerticalAlignment=Enum.VerticalAlignment.Center
+local SettingsGui = Instance.new("Frame", SeaGui)
+SettingsGui.Name = "SettingsGui"
+SettingsGui.Size = UDim2.new(0, 180, 0, 195)
+SettingsGui.Visible = false
 
--- Điều chỉnh lại Scroll chính nằm gọn dưới TabBar
-Scroll.Size=UDim2.new(1,-8,1,-68)
-Scroll.Position=UDim2.new(0,4,0,65)
-Scroll.ZIndex=5
+--// BIẾN WEAPON & AUTO EQUIP KHI BAY TỚI QUÁI / FARM BONE
+_G.ChooseWP = _G.ChooseWP or "Melee"
+_G.SelectWeapon = _G.SelectWeapon or nil
 
-local TabDefinitions={
-    {Key="Farming",Text="Farming"},
-    {Key="Fruit",Text="Fruit"},
-    {Key="RaceV4",Text="Race And V4"},
-    {Key="ESP",Text="ESP"},
-    {Key="Settings",Text="Cài đặt"},
+local TOOL = (tostring(MenuConfig.FastAttackTool):lower() == "sword") and "Sword" or "Melee"
+local lastEquipTime = 0
+local enabled = MenuConfig.FastAttackEnabled and true or false
+local normalFastAttackEnabled = MenuConfig.NormalFastAttackEnabled and true or false
+local fruitAttackEnabled = MenuConfig.FruitAttackEnabled and true or false
+
+local function FindWeaponToolInBackpack(weaponName, weaponType)
+    local backpack = LocalPlayer:FindFirstChild("Backpack")
+    if not backpack then return nil end
+
+    if weaponName and weaponName ~= "" then
+        local exact = backpack:FindFirstChild(weaponName)
+        if exact and exact:IsA("Tool") then
+            return exact
+        end
+    end
+
+    if weaponType and weaponType ~= "" then
+        for _, item in ipairs(backpack:GetChildren()) do
+            if item:IsA("Tool") and tostring(item.ToolTip):lower() == tostring(weaponType):lower() then
+                return item
+            end
+        end
+    end
+
+    return nil
+end
+
+local function EquipSelectedWeaponIfNeeded()
+    if not (MobEnabled or BoneFarmEnabled) then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health <= 0 then return end
+
+    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
+    if desiredTool and desiredTool.Parent ~= char then
+        pcall(function()
+            hum:EquipTool(desiredTool)
+        end)
+    end
+end
+
+-- Loop tự cập nhật _G.SelectWeapon theo _G.ChooseWP & tự cầm lên khi bật Bay tới quái / Farm bone
+task.spawn(function()
+    while task.wait(0.5) do
+        pcall(function()
+            local plr = LocalPlayer
+            local backpack = plr and plr:FindFirstChild("Backpack")
+            if backpack then
+                for _, v in pairs(backpack:GetChildren()) do
+                    if v:IsA("Tool") and v.ToolTip == _G.ChooseWP then
+                        _G.SelectWeapon = v.Name
+                    end
+                end
+            end
+
+            if MobEnabled or BoneFarmEnabled then
+                EquipSelectedWeaponIfNeeded()
+            end
+        end)
+    end
+end)
+
+--// THANH 4 TAB (BỎ TAB CÀI ĐẶT)
+local TabBar = Instance.new("ScrollingFrame", MainMenu)
+TabBar.Name = "TabBar"
+TabBar.Size = UDim2.new(1, -12, 0, 28)
+TabBar.Position = UDim2.new(0, 6, 0, 34)
+TabBar.BackgroundTransparency = 1
+TabBar.BorderSizePixel = 0
+TabBar.ScrollBarThickness = 2
+TabBar.ScrollingDirection = Enum.ScrollingDirection.X
+TabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+TabBar.AutomaticCanvasSize = Enum.AutomaticSize.X
+TabBar.ZIndex = 105
+
+local TabBarLayout = Instance.new("UIListLayout", TabBar)
+TabBarLayout.FillDirection = Enum.FillDirection.Horizontal
+TabBarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+TabBarLayout.Padding = UDim.new(0, 6)
+TabBarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+
+local ContentContainer = Instance.new("Frame", MainMenu)
+ContentContainer.Name = "ContentContainer"
+ContentContainer.Size = UDim2.new(1, -12, 1, -68)
+ContentContainer.Position = UDim2.new(0, 6, 0, 65)
+ContentContainer.BackgroundTransparency = 1
+ContentContainer.ZIndex = 105
+
+local TabDefinitions = {
+    { Key = "Farming", Text = "Farming" },
+    { Key = "Fruit", Text = "Fruit" },
+    { Key = "RaceV4", Text = "Race And V4" },
+    { Key = "ESP", Text = "ESP" },
 }
 
-local TabPages={}
-local TabButtons={}
-local ActiveTabKey="Farming"
+local TabPages = {}
+local TabButtons = {}
+local ActiveTabKey = "Farming"
 
-for idx,def in ipairs(TabDefinitions) do
-    local page=Instance.new("Frame",Scroll)
-    page.Name="Page_"..def.Key
-    page.Size=UDim2.new(1,0,0,0)
-    page.BackgroundTransparency=1
-    page.Visible=(def.Key==ActiveTabKey)
-    page.ZIndex=6
+for idx, def in ipairs(TabDefinitions) do
+    local page = Instance.new("Frame", ContentContainer)
+    page.Name = "Page_" .. def.Key
+    page.Size = UDim2.fromScale(1, 1)
+    page.BackgroundTransparency = 1
+    page.Visible = (def.Key == ActiveTabKey)
+    page.ZIndex = 106
 
-    local layout=Instance.new("UIListLayout",page)
-    layout.SortOrder=Enum.SortOrder.LayoutOrder
-    layout.Padding=UDim.new(0,6)
-    layout.HorizontalAlignment=Enum.HorizontalAlignment.Center
+    TabPages[def.Key] = page
 
-    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-        page.Size=UDim2.new(1,0,0,layout.AbsoluteContentSize.Y+6)
-        if page.Visible then
-            Scroll.CanvasSize=UDim2.new(0,0,0,layout.AbsoluteContentSize.Y+14)
-        end
-    end)
+    local tabBtn = Instance.new("TextButton", TabBar)
+    tabBtn.Name = "TabBtn_" .. def.Key
+    tabBtn.LayoutOrder = idx
+    tabBtn.Size = UDim2.new(0, 82, 0, 22)
+    tabBtn.BackgroundColor3 = OFF_BG
+    tabBtn.AutoButtonColor = false
+    tabBtn.Text = def.Text
+    tabBtn.Font = Enum.Font.Cartoon
+    tabBtn.TextSize = 11
+    tabBtn.TextColor3 = Color3.fromRGB(165, 195, 220)
+    tabBtn.ZIndex = 106
+    Instance.new("UICorner", tabBtn).CornerRadius = UDim.new(0, 5)
 
-    TabPages[def.Key]={Frame=page,Layout=layout}
+    local tabStroke = Instance.new("UIStroke", tabBtn)
+    tabStroke.Thickness = 1
+    tabStroke.Color = Color3.fromRGB(70, 80, 90)
 
-    local tabBtn=Instance.new("TextButton",TabBar)
-    tabBtn.Name="TabBtn_"..def.Key
-    tabBtn.LayoutOrder=idx
-    tabBtn.Size=UDim2.new(0,74,0,22)
-    tabBtn.BackgroundColor3=OFF_BG
-    tabBtn.AutoButtonColor=false
-    tabBtn.Text=def.Text
-    tabBtn.Font=Enum.Font.Cartoon
-    tabBtn.TextSize=11
-    tabBtn.TextColor3=Color3.fromRGB(165,195,220)
-    tabBtn.ZIndex=6
-    Instance.new("UICorner",tabBtn).CornerRadius=UDim.new(0,5)
-
-    local tabStroke=Instance.new("UIStroke",tabBtn)
-    tabStroke.Thickness=1
-    tabStroke.Color=Color3.fromRGB(70,80,90)
-
-    TabButtons[def.Key]={Btn=tabBtn,Stroke=tabStroke}
+    TabButtons[def.Key] = { Btn = tabBtn, Stroke = tabStroke }
 end
 
 local function SwitchTab(key)
     if not TabPages[key] then return end
-    ActiveTabKey=key
+    ActiveTabKey = key
 
-    for k,pageData in pairs(TabPages) do
-        local isCurrent=(k==key)
-        pageData.Frame.Visible=isCurrent
-        if isCurrent then
-            Scroll.CanvasPosition=Vector2.zero
-            Scroll.CanvasSize=UDim2.new(0,0,0,pageData.Layout.AbsoluteContentSize.Y+14)
-        end
+    for k, page in pairs(TabPages) do
+        page.Visible = (k == key)
     end
 
-    for k,btnData in pairs(TabButtons) do
-        local active=(k==key)
-        btnData.Btn.BackgroundColor3=active and ON_BG or OFF_BG
-        btnData.Btn.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(165,195,220)
-        btnData.Stroke.Color=active and BLUE or Color3.fromRGB(70,80,90)
+    for k, btnData in pairs(TabButtons) do
+        local active = (k == key)
+        btnData.Btn.BackgroundColor3 = active and ON_BG or OFF_BG
+        btnData.Btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(165, 195, 220)
+        btnData.Stroke.Color = active and BLUE or Color3.fromRGB(70, 80, 90)
     end
 end
 
-for key,btnData in pairs(TabButtons) do
+for key, btnData in pairs(TabButtons) do
     btnData.Btn.MouseButton1Click:Connect(function()
         SwitchTab(key)
     end)
 end
 
--- Helper tạo Toggle gắn vào từng Tab
-local function CreateTabToggle(Parent,Name,DefaultState,Callback,Subtitle,Order)
-    local hasSubtitle=Subtitle~=nil and Subtitle~=""
-    local Holder=Instance.new("Frame",Parent)
-    Holder.LayoutOrder=Order or 10
-    Holder.Size=UDim2.new(0.95,0,0,hasSubtitle and 48 or 36)
-    Holder.BackgroundColor3=CARD_BG
-    Holder.BackgroundTransparency=0.25
-    Holder.BorderSizePixel=0
-    Holder.ZIndex=7
-    Instance.new("UICorner",Holder).CornerRadius=UDim.new(0,6)
+--// HÀM TẠO SCROLL ĐƠN CHO CÁC TAB KHÁC
+local function CreateSingleScroll(Parent)
+    local sf = Instance.new("ScrollingFrame", Parent)
+    sf.Size = UDim2.fromScale(1, 1)
+    sf.BackgroundTransparency = 1
+    sf.BorderSizePixel = 0
+    sf.ScrollBarThickness = 3
+    sf.CanvasSize = UDim2.new(0, 0, 0, 0)
+    sf.ZIndex = 107
 
-    local HolderStroke=Instance.new("UIStroke",Holder)
-    HolderStroke.Thickness=1
-    HolderStroke.Color=CARD_STROKE
+    local list = Instance.new("UIListLayout", sf)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Padding = UDim.new(0, 6)
+    list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 
-    local Label=Instance.new("TextLabel",Holder)
-    Label.Size=UDim2.new(1,-58,0,20)
-    Label.Position=UDim2.new(0,7,0,hasSubtitle and 4 or 8)
-    Label.BackgroundTransparency=1
-    Label.Text=Name
-    Label.Font=Enum.Font.Cartoon
-    Label.TextSize=12
-    Label.TextColor3=TEXT_COLOR
-    Label.TextXAlignment=Enum.TextXAlignment.Left
-    Label.ZIndex=8
+    list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        sf.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 10)
+    end)
+
+    return sf
+end
+
+--// HÀM TẠO TOGGLE & SLIDER
+local function CreateToggleIn(Parent, Name, DefaultState, Callback, Subtitle, Order)
+    local hasSubtitle = Subtitle ~= nil and Subtitle ~= ""
+    local Holder = Instance.new("Frame", Parent)
+    Holder.LayoutOrder = Order or 10
+    Holder.Size = UDim2.new(0.96, 0, 0, hasSubtitle and 46 or 34)
+    Holder.BackgroundColor3 = CARD_BG
+    Holder.BackgroundTransparency = 0.25
+    Holder.BorderSizePixel = 0
+    Holder.ZIndex = 108
+    Instance.new("UICorner", Holder).CornerRadius = UDim.new(0, 6)
+
+    local HolderStroke = Instance.new("UIStroke", Holder)
+    HolderStroke.Thickness = 1
+    HolderStroke.Color = CARD_STROKE
+
+    local Label = Instance.new("TextLabel", Holder)
+    Label.Size = UDim2.new(1, -54, 0, 18)
+    Label.Position = UDim2.new(0, 7, 0, hasSubtitle and 3 or 8)
+    Label.BackgroundTransparency = 1
+    Label.Text = Name
+    Label.Font = Enum.Font.Cartoon
+    Label.TextSize = 11
+    Label.TextColor3 = TEXT_COLOR
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.ZIndex = 109
 
     if hasSubtitle then
-        local SubLabel=Instance.new("TextLabel",Holder)
-        SubLabel.Size=UDim2.new(1,-58,0,15)
-        SubLabel.Position=UDim2.new(0,7,0,25)
-        SubLabel.BackgroundTransparency=1
-        SubLabel.Text=Subtitle
-        SubLabel.Font=Enum.Font.Cartoon
-        SubLabel.TextSize=10
-        SubLabel.TextColor3=Color3.fromRGB(155,185,210)
-        SubLabel.TextXAlignment=Enum.TextXAlignment.Left
-        SubLabel.ZIndex=8
+        local SubLabel = Instance.new("TextLabel", Holder)
+        SubLabel.Size = UDim2.new(1, -54, 0, 14)
+        SubLabel.Position = UDim2.new(0, 7, 0, 23)
+        SubLabel.BackgroundTransparency = 1
+        SubLabel.Text = Subtitle
+        SubLabel.Font = Enum.Font.Cartoon
+        SubLabel.TextSize = 9
+        SubLabel.TextColor3 = Color3.fromRGB(155, 185, 210)
+        SubLabel.TextXAlignment = Enum.TextXAlignment.Left
+        SubLabel.ZIndex = 109
     end
 
-    local Switch=Instance.new("TextButton",Holder)
-    Switch.Size=UDim2.new(0,38,0,19)
-    Switch.Position=UDim2.new(1,-44,0.5,-9.5)
-    Switch.BackgroundColor3=OFF_BG
-    Switch.AutoButtonColor=false
-    Switch.Text=""
-    Switch.ZIndex=8
-    Instance.new("UICorner",Switch).CornerRadius=UDim.new(1,0)
+    local Switch = Instance.new("TextButton", Holder)
+    Switch.Size = UDim2.new(0, 36, 0, 18)
+    Switch.Position = UDim2.new(1, -42, 0.5, -9)
+    Switch.BackgroundColor3 = OFF_BG
+    Switch.AutoButtonColor = false
+    Switch.Text = ""
+    Switch.ZIndex = 109
+    Instance.new("UICorner", Switch).CornerRadius = UDim.new(1, 0)
 
-    local Stroke=Instance.new("UIStroke",Switch)
-    Stroke.Thickness=1
-    Stroke.Color=Color3.fromRGB(70,80,90)
+    local Stroke = Instance.new("UIStroke", Switch)
+    Stroke.Thickness = 1
+    Stroke.Color = Color3.fromRGB(70, 80, 90)
 
-    local Knob=Instance.new("Frame",Switch)
-    Knob.Size=UDim2.new(0,13,0,13)
-    Knob.Position=UDim2.new(0,3,0.5,-6.5)
-    Knob.BackgroundColor3=Color3.fromRGB(255,255,255)
-    Knob.ZIndex=9
-    Instance.new("UICorner",Knob).CornerRadius=UDim.new(1,0)
+    local Knob = Instance.new("Frame", Switch)
+    Knob.Size = UDim2.new(0, 12, 0, 12)
+    Knob.Position = UDim2.new(0, 3, 0.5, -6)
+    Knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Knob.ZIndex = 110
+    Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
 
-    local Enabled=DefaultState and true or false
+    local Enabled = DefaultState and true or false
 
     local function Update(silent)
         if Enabled then
-            Switch.BackgroundColor3=ON_BG
-            Stroke.Color=BLUE
-            TweenService:Create(Knob,TweenInfo.new(0.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=UDim2.new(1,-16,0.5,-6.5)}):Play()
+            Switch.BackgroundColor3 = ON_BG
+            Stroke.Color = BLUE
+            TweenService:Create(Knob, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(1, -15, 0.5, -6) }):Play()
         else
-            Switch.BackgroundColor3=OFF_BG
-            Stroke.Color=Color3.fromRGB(70,80,90)
-            TweenService:Create(Knob,TweenInfo.new(0.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=UDim2.new(0,3,0.5,-6.5)}):Play()
+            Switch.BackgroundColor3 = OFF_BG
+            Stroke.Color = Color3.fromRGB(70, 80, 90)
+            TweenService:Create(Knob, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0, 3, 0.5, -6) }):Play()
         end
         if not silent then
             Callback(Enabled)
@@ -1805,218 +1887,584 @@ local function CreateTabToggle(Parent,Name,DefaultState,Callback,Subtitle,Order)
     end
 
     Switch.MouseButton1Click:Connect(function()
-        Enabled=not Enabled
+        Enabled = not Enabled
         Update(false)
     end)
 
     Update(true)
 
-    return {Set=function(Value,silent) Enabled=Value; Update(silent) end,Get=function() return Enabled end}
+    return { Set = function(Value, silent) Enabled = Value; Update(silent) end, Get = function() return Enabled end }
 end
 
--- Helper tạo Slider gắn vào từng Tab
-local function CreateTabSlider(Parent,Name,MinValue,MaxValue,DefaultValue,Callback,Order)
-    local Holder=Instance.new("Frame",Parent)
-    Holder.LayoutOrder=Order or 1
-    Holder.Size=UDim2.new(0.95,0,0,50)
-    Holder.BackgroundColor3=CARD_BG
-    Holder.BackgroundTransparency=0.25
-    Holder.BorderSizePixel=0
-    Holder.ZIndex=7
-    Instance.new("UICorner",Holder).CornerRadius=UDim.new(0,6)
+local function CreateSliderIn(Parent, Name, MinValue, MaxValue, DefaultValue, Callback, Order)
+    local Holder = Instance.new("Frame", Parent)
+    Holder.LayoutOrder = Order or 1
+    Holder.Size = UDim2.new(0.96, 0, 0, 46)
+    Holder.BackgroundColor3 = CARD_BG
+    Holder.BackgroundTransparency = 0.25
+    Holder.BorderSizePixel = 0
+    Holder.ZIndex = 108
+    Instance.new("UICorner", Holder).CornerRadius = UDim.new(0, 6)
 
-    local HolderStroke=Instance.new("UIStroke",Holder)
-    HolderStroke.Thickness=1
-    HolderStroke.Color=CARD_STROKE
+    local HolderStroke = Instance.new("UIStroke", Holder)
+    HolderStroke.Thickness = 1
+    HolderStroke.Color = CARD_STROKE
 
-    local Label=Instance.new("TextLabel",Holder)
-    Label.Size=UDim2.new(1,-54,0,18)
-    Label.Position=UDim2.new(0,7,0,3)
-    Label.BackgroundTransparency=1
-    Label.Text=Name
-    Label.Font=Enum.Font.Cartoon
-    Label.TextSize=11
-    Label.TextColor3=TEXT_COLOR
-    Label.TextXAlignment=Enum.TextXAlignment.Left
-    Label.ZIndex=8
+    local Label = Instance.new("TextLabel", Holder)
+    Label.Size = UDim2.new(1, -50, 0, 17)
+    Label.Position = UDim2.new(0, 7, 0, 3)
+    Label.BackgroundTransparency = 1
+    Label.Text = Name
+    Label.Font = Enum.Font.Cartoon
+    Label.TextSize = 11
+    Label.TextColor3 = TEXT_COLOR
+    Label.TextXAlignment = Enum.TextXAlignment.Left
+    Label.ZIndex = 109
 
-    local Input=Instance.new("TextBox",Holder)
-    Input.Size=UDim2.new(0,38,0,18)
-    Input.Position=UDim2.new(1,-44,0,3)
-    Input.BackgroundColor3=Color3.fromRGB(20,28,40)
-    Input.Text=tostring(DefaultValue)
-    Input.Font=Enum.Font.Cartoon
-    Input.TextSize=11
-    Input.TextColor3=Color3.fromRGB(255,255,255)
-    Input.ClearTextOnFocus=false
-    Input.TextXAlignment=Enum.TextXAlignment.Center
-    Input.ZIndex=8
-    Instance.new("UICorner",Input).CornerRadius=UDim.new(0,4)
+    local Input = Instance.new("TextBox", Holder)
+    Input.Size = UDim2.new(0, 36, 0, 17)
+    Input.Position = UDim2.new(1, -42, 0, 3)
+    Input.BackgroundColor3 = Color3.fromRGB(20, 28, 40)
+    Input.Text = tostring(DefaultValue)
+    Input.Font = Enum.Font.Cartoon
+    Input.TextSize = 11
+    Input.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Input.ClearTextOnFocus = false
+    Input.TextXAlignment = Enum.TextXAlignment.Center
+    Input.ZIndex = 109
+    Instance.new("UICorner", Input).CornerRadius = UDim.new(0, 4)
 
-    local InputStroke=Instance.new("UIStroke",Input)
-    InputStroke.Thickness=1
-    InputStroke.Color=CARD_STROKE
+    local InputStroke = Instance.new("UIStroke", Input)
+    InputStroke.Thickness = 1
+    InputStroke.Color = CARD_STROKE
 
-    local Bar=Instance.new("Frame",Holder)
-    Bar.Size=UDim2.new(1,-16,0,6)
-    Bar.Position=UDim2.new(0,8,0,31)
-    Bar.BackgroundColor3=Color3.fromRGB(45,55,65)
-    Bar.BorderSizePixel=0
-    Bar.ZIndex=8
-    Instance.new("UICorner",Bar).CornerRadius=UDim.new(1,0)
+    local Bar = Instance.new("Frame", Holder)
+    Bar.Size = UDim2.new(1, -16, 0, 6)
+    Bar.Position = UDim2.new(0, 8, 0, 29)
+    Bar.BackgroundColor3 = Color3.fromRGB(45, 55, 65)
+    Bar.BorderSizePixel = 0
+    Bar.ZIndex = 109
+    Instance.new("UICorner", Bar).CornerRadius = UDim.new(1, 0)
 
-    local Fill=Instance.new("Frame",Bar)
-    Fill.Size=UDim2.new(0,0,1,0)
-    Fill.BackgroundColor3=BLUE
-    Fill.BorderSizePixel=0
-    Fill.ZIndex=9
-    Instance.new("UICorner",Fill).CornerRadius=UDim.new(1,0)
+    local Fill = Instance.new("Frame", Bar)
+    Fill.Size = UDim2.new(0, 0, 1, 0)
+    Fill.BackgroundColor3 = BLUE
+    Fill.BorderSizePixel = 0
+    Fill.ZIndex = 110
+    Instance.new("UICorner", Fill).CornerRadius = UDim.new(1, 0)
 
-    local Value=math.clamp(DefaultValue,MinValue,MaxValue)
-    local Dragging=false
+    local Value = math.clamp(DefaultValue, MinValue, MaxValue)
+    local Dragging = false
 
     local function SetValue(NewValue)
-        NewValue=tonumber(NewValue)
-        if not NewValue then NewValue=Value end
-        Value=math.clamp(math.round(NewValue),MinValue,MaxValue)
-        local Percent=(Value-MinValue)/(MaxValue-MinValue)
-        Fill.Size=UDim2.new(Percent,0,1,0)
-        Input.Text=tostring(Value)
+        NewValue = tonumber(NewValue)
+        if not NewValue then NewValue = Value end
+        Value = math.clamp(math.round(NewValue), MinValue, MaxValue)
+        local Percent = (Value - MinValue) / (MaxValue - MinValue)
+        Fill.Size = UDim2.new(Percent, 0, 1, 0)
+        Input.Text = tostring(Value)
         Callback(Value)
     end
 
     local function SetFromMouse(X)
-        local Percent=math.clamp((X-Bar.AbsolutePosition.X)/Bar.AbsoluteSize.X,0,1)
-        SetValue(MinValue+(MaxValue-MinValue)*Percent)
+        local Percent = math.clamp((X - Bar.AbsolutePosition.X) / Bar.AbsoluteSize.X, 0, 1)
+        SetValue(MinValue + (MaxValue - MinValue) * Percent)
     end
 
     Bar.InputBegan:Connect(function(InputObject)
-        if InputObject.UserInputType==Enum.UserInputType.MouseButton1 or InputObject.UserInputType==Enum.UserInputType.Touch then
-            Dragging=true
+        if InputObject.UserInputType == Enum.UserInputType.MouseButton1 or InputObject.UserInputType == Enum.UserInputType.Touch then
+            Dragging = true
             SetFromMouse(InputObject.Position.X)
         end
     end)
 
     UserInputService.InputChanged:Connect(function(InputObject)
-        if Dragging and (InputObject.UserInputType==Enum.UserInputType.MouseMovement or InputObject.UserInputType==Enum.UserInputType.Touch) then
+        if Dragging and (InputObject.UserInputType == Enum.UserInputType.MouseMovement or InputObject.UserInputType == Enum.UserInputType.Touch) then
             SetFromMouse(InputObject.Position.X)
         end
     end)
 
     UserInputService.InputEnded:Connect(function(InputObject)
-        if InputObject.UserInputType==Enum.UserInputType.MouseButton1 or InputObject.UserInputType==Enum.UserInputType.Touch then Dragging=false end
+        if InputObject.UserInputType == Enum.UserInputType.MouseButton1 or InputObject.UserInputType == Enum.UserInputType.Touch then Dragging = false end
     end)
 
     Input.FocusLost:Connect(function()
-        local NewValue=tonumber(Input.Text)
-        if NewValue then SetValue(NewValue) else Input.Text=tostring(Value) end
+        local NewValue = tonumber(Input.Text)
+        if NewValue then SetValue(NewValue) else Input.Text = tostring(Value) end
     end)
 
     SetValue(DefaultValue)
 
-    return {Set=SetValue,Get=function() return Value end}
+    return { Set = SetValue, Get = function() return Value end }
 end
 
 -- ===================================================
--- 1. TAB FARMING: Độ cao farm quái (trên cùng), Bay tới quái, Farm bone, Nhận quest Bone, Farm Rương
+-- 1. TAB FARMING: 2 SCROLL (TRÁI & PHẢI)
 -- ===================================================
-local FarmingPage=TabPages.Farming.Frame
+local FarmingPage = TabPages.Farming
 
-CreateTabSlider(FarmingPage,"Độ cao farm quái",0,100,_G.DOCAO_MOB,function(Value)
-    _G.DOCAO_MOB=Value
-    MenuConfig.HeightMob=Value
-    SaveMenuConfig()
-end,1)
+local LeftScroll = Instance.new("ScrollingFrame", FarmingPage)
+LeftScroll.Name = "LeftScroll"
+LeftScroll.Size = UDim2.new(0.5, -3, 1, 0)
+LeftScroll.Position = UDim2.new(0, 0, 0, 0)
+LeftScroll.BackgroundTransparency = 1
+LeftScroll.BorderSizePixel = 0
+LeftScroll.ScrollBarThickness = 2
+LeftScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+LeftScroll.ZIndex = 107
 
-CreateTabToggle(FarmingPage,"Bay tới quái",MenuConfig.MobEnabled,function(Value)
-    MobEnabled=Value
-    TargetMob=nil
-    MenuConfig.MobEnabled=Value
-    SaveMenuConfig()
-end,nil,2)
+local LeftList = Instance.new("UIListLayout", LeftScroll)
+LeftList.SortOrder = Enum.SortOrder.LayoutOrder
+LeftList.Padding = UDim.new(0, 6)
+LeftList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+LeftList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    LeftScroll.CanvasSize = UDim2.new(0, 0, 0, LeftList.AbsoluteContentSize.Y + 10)
+end)
 
-CreateTabToggle(FarmingPage,"Farm bone",BoneFarmEnabled,function(Value)
-    BoneFarmEnabled=Value
-    BoneBatBring=false
-    BoneLockedMobName=nil
-    BoneCurrentMons={}
-    BoneActiveTargetCF=nil
-    MenuConfig.BoneFarmEnabled=Value
-    SaveMenuConfig()
-end,"Auto farm xương & gom quái",3)
+local RightScroll = Instance.new("ScrollingFrame", FarmingPage)
+RightScroll.Name = "RightScroll"
+RightScroll.Size = UDim2.new(0.5, -3, 1, 0)
+RightScroll.Position = UDim2.new(0.5, 3, 0, 0)
+RightScroll.BackgroundTransparency = 1
+RightScroll.BorderSizePixel = 0
+RightScroll.ScrollBarThickness = 2
+RightScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+RightScroll.ZIndex = 107
 
-CreateTabToggle(FarmingPage,"Nhận quest Bone",BoneAutoQuestEnabled,function(Value)
-    BoneAutoQuestEnabled=Value
-    MenuConfig.BoneAutoQuestEnabled=Value
-    SaveMenuConfig()
-end,"Tự nhận nhiệm vụ Haunted Quest",4)
+local RightList = Instance.new("UIListLayout", RightScroll)
+RightList.SortOrder = Enum.SortOrder.LayoutOrder
+RightList.Padding = UDim.new(0, 6)
+RightList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+RightList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    RightScroll.CanvasSize = UDim2.new(0, 0, 0, RightList.AbsoluteContentSize.Y + 10)
+end)
 
-CreateTabToggle(FarmingPage,"Farm Rương",MenuConfig.ChestEnabled,function(Value)
-    ChestEnabled=Value
-    if Value and GetCurrentBeli then LastBeli=GetCurrentBeli() end
-    TargetChest=nil
-    TouchTimer=0
-    MenuConfig.ChestEnabled=Value
+--// CỘT TRÁI: DROPDOWN MŨI TÊN (4 WEAPON + VŨ KHÍ FAST ATTACK V2) + TOGGLE FARM
+local DropdownSection = Instance.new("Frame", LeftScroll)
+DropdownSection.Name = "WeaponDropdownSection"
+DropdownSection.LayoutOrder = 1
+DropdownSection.Size = UDim2.new(0.96, 0, 0, 32)
+DropdownSection.BackgroundColor3 = CARD_BG
+DropdownSection.BackgroundTransparency = 0.25
+DropdownSection.BorderSizePixel = 0
+DropdownSection.ClipsDescendants = true
+DropdownSection.ZIndex = 108
+Instance.new("UICorner", DropdownSection).CornerRadius = UDim.new(0, 6)
+
+local ddStroke = Instance.new("UIStroke", DropdownSection)
+ddStroke.Thickness = 1
+ddStroke.Color = CARD_STROKE
+
+local DropdownHeaderBtn = Instance.new("TextButton", DropdownSection)
+DropdownHeaderBtn.Name = "DropdownHeaderBtn"
+DropdownHeaderBtn.Size = UDim2.new(1, 0, 0, 32)
+DropdownHeaderBtn.Position = UDim2.new(0, 0, 0, 0)
+DropdownHeaderBtn.BackgroundTransparency = 1
+DropdownHeaderBtn.AutoButtonColor = false
+DropdownHeaderBtn.Text = ""
+DropdownHeaderBtn.ZIndex = 109
+
+local ddTitle = Instance.new("TextLabel", DropdownHeaderBtn)
+ddTitle.Size = UDim2.new(1, -26, 1, 0)
+ddTitle.Position = UDim2.new(0, 7, 0, 0)
+ddTitle.BackgroundTransparency = 1
+ddTitle.Text = "Weapon: " .. tostring(_G.ChooseWP)
+ddTitle.Font = Enum.Font.Cartoon
+ddTitle.TextSize = 11
+ddTitle.TextColor3 = TEXT_COLOR
+ddTitle.TextXAlignment = Enum.TextXAlignment.Left
+ddTitle.ZIndex = 110
+
+local ddArrow = Instance.new("TextLabel", DropdownHeaderBtn)
+ddArrow.Size = UDim2.new(0, 20, 1, 0)
+ddArrow.Position = UDim2.new(1, -22, 0, 0)
+ddArrow.BackgroundTransparency = 1
+ddArrow.Text = "▼"
+ddArrow.Font = Enum.Font.GothamBold
+ddArrow.TextSize = 11
+ddArrow.TextColor3 = TEXT_COLOR
+ddArrow.ZIndex = 110
+
+local DropdownBody = Instance.new("Frame", DropdownSection)
+DropdownBody.Name = "DropdownBody"
+DropdownBody.Size = UDim2.new(1, -10, 0, 110)
+DropdownBody.Position = UDim2.new(0, 5, 0, 34)
+DropdownBody.BackgroundTransparency = 1
+DropdownBody.ZIndex = 109
+
+-- 1) Chọn 4 Weapon
+local wpLabel = Instance.new("TextLabel", DropdownBody)
+wpLabel.Size = UDim2.new(1, 0, 0, 15)
+wpLabel.Position = UDim2.new(0, 0, 0, 0)
+wpLabel.BackgroundTransparency = 1
+wpLabel.Text = "Select Weapon"
+wpLabel.Font = Enum.Font.Cartoon
+wpLabel.TextSize = 10
+wpLabel.TextColor3 = TEXT_COLOR
+wpLabel.TextXAlignment = Enum.TextXAlignment.Left
+wpLabel.ZIndex = 110
+
+local wpGrid = Instance.new("Frame", DropdownBody)
+wpGrid.Size = UDim2.new(1, 0, 0, 44)
+wpGrid.Position = UDim2.new(0, 0, 0, 16)
+wpGrid.BackgroundTransparency = 1
+wpGrid.ZIndex = 110
+
+local wpLayout = Instance.new("UIGridLayout", wpGrid)
+wpLayout.CellSize = UDim2.new(0.5, -2, 0, 20)
+wpLayout.CellPadding = UDim2.new(0, 4, 0, 4)
+wpLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local WeaponValues = { "Melee", "Sword", "Blox Fruit", "Gun" }
+local wpButtons = {}
+
+local function RefreshChooseWP()
+    for _, name in ipairs(WeaponValues) do
+        local btn = wpButtons[name]
+        if btn then
+            local active = (_G.ChooseWP == name)
+            btn.BackgroundColor3 = active and ON_BG or OFF_BG
+            btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(165, 195, 220)
+        end
+    end
+    ddTitle.Text = "Weapon: " .. tostring(_G.ChooseWP)
+    EquipSelectedWeaponIfNeeded()
+end
+
+for i, wpName in ipairs(WeaponValues) do
+    local b = Instance.new("TextButton", wpGrid)
+    b.LayoutOrder = i
+    b.Text = wpName
+    b.Font = Enum.Font.Cartoon
+    b.TextSize = 10
+    b.AutoButtonColor = false
+    b.ZIndex = 111
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+
+    b.MouseButton1Click:Connect(function()
+        _G.ChooseWP = wpName
+        RefreshChooseWP()
+    end)
+    wpButtons[wpName] = b
+end
+RefreshChooseWP()
+
+-- 2) Chọn Vũ khí Fast Attack cho V2 (Melee / Sword)
+local faLabel = Instance.new("TextLabel", DropdownBody)
+faLabel.Size = UDim2.new(1, 0, 0, 15)
+faLabel.Position = UDim2.new(0, 0, 0, 65)
+faLabel.BackgroundTransparency = 1
+faLabel.Text = "Vũ khí Fast Attack V2"
+faLabel.Font = Enum.Font.Cartoon
+faLabel.TextSize = 10
+faLabel.TextColor3 = TEXT_COLOR
+faLabel.TextXAlignment = Enum.TextXAlignment.Left
+faLabel.ZIndex = 110
+
+local faRow = Instance.new("Frame", DropdownBody)
+faRow.Size = UDim2.new(1, 0, 0, 20)
+faRow.Position = UDim2.new(0, 0, 0, 81)
+faRow.BackgroundTransparency = 1
+faRow.ZIndex = 110
+
+local faButtons = {}
+local function RefreshFastAttackWeaponUI(silent)
+    for key, btn in pairs(faButtons) do
+        local active = (key == TOOL)
+        btn.BackgroundColor3 = active and ON_BG or OFF_BG
+        btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(165, 195, 220)
+    end
+    if not silent then
+        lastEquipTime = 0
+        MenuConfig.FastAttackTool = TOOL
+        SaveMenuConfig()
+    end
+end
+
+for idx, toolName in ipairs({ "Melee", "Sword" }) do
+    local btn = Instance.new("TextButton", faRow)
+    btn.Size = UDim2.new(0.5, -2, 1, 0)
+    btn.Position = UDim2.new((idx - 1) * 0.5, (idx == 2) and 2 or 0, 0, 0)
+    btn.Text = toolName
+    btn.Font = Enum.Font.Cartoon
+    btn.TextSize = 10
+    btn.AutoButtonColor = false
+    btn.ZIndex = 111
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+
+    btn.MouseButton1Click:Connect(function()
+        TOOL = toolName
+        RefreshFastAttackWeaponUI(false)
+    end)
+    faButtons[toolName] = btn
+end
+RefreshFastAttackWeaponUI(true)
+
+local isDropdownExpanded = false
+DropdownHeaderBtn.MouseButton1Click:Connect(function()
+    isDropdownExpanded = not isDropdownExpanded
+    ddArrow.Text = isDropdownExpanded and "▲" or "▼"
+    local targetHeight = isDropdownExpanded and 142 or 32
+    TweenService:Create(DropdownSection, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0.96, 0, 0, targetHeight)
+    }):Play()
+end)
+
+CreateToggleIn(LeftScroll, "Bay tới quái", MenuConfig.MobEnabled, function(Value)
+    MobEnabled = Value
+    TargetMob = nil
+    MenuConfig.MobEnabled = Value
     SaveMenuConfig()
-end,nil,5)
+    if Value then EquipSelectedWeaponIfNeeded() end
+end, nil, 2)
+
+CreateToggleIn(LeftScroll, "Farm bone", BoneFarmEnabled, function(Value)
+    BoneFarmEnabled = Value
+    BoneBatBring = false
+    BoneLockedMobName = nil
+    BoneCurrentMons = {}
+    BoneActiveTargetCF = nil
+    MenuConfig.BoneFarmEnabled = Value
+    SaveMenuConfig()
+    if Value then EquipSelectedWeaponIfNeeded() end
+end, nil, 3)
+
+CreateToggleIn(LeftScroll, "Nhận quest Bone", BoneAutoQuestEnabled, function(Value)
+    BoneAutoQuestEnabled = Value
+    MenuConfig.BoneAutoQuestEnabled = Value
+    SaveMenuConfig()
+end, nil, 4)
+
+CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Value)
+    ChestEnabled = Value
+    if Value and GetCurrentBeli then LastBeli = GetCurrentBeli() end
+    TargetChest = nil
+    TouchTimer = 0
+    MenuConfig.ChestEnabled = Value
+    SaveMenuConfig()
+end, nil, 5)
+
+--// CỘT PHẢI: CHẾ ĐỘ BAY, TỐC ĐỘ BAY, ĐỘ CAO FARM, KHOẢNG CÁCH BRING, TỐC ĐỘ THUYỀN, FAST ATTACK V1/V2/FRUIT
+-- 1. Chọn chế độ bay
+local FlyModeCard = Instance.new("Frame", RightScroll)
+FlyModeCard.Name = "FlyModeCard"
+FlyModeCard.LayoutOrder = 1
+FlyModeCard.Size = UDim2.new(0.96, 0, 0, 44)
+FlyModeCard.BackgroundColor3 = CARD_BG
+FlyModeCard.BackgroundTransparency = 0.25
+FlyModeCard.BorderSizePixel = 0
+FlyModeCard.ZIndex = 108
+Instance.new("UICorner", FlyModeCard).CornerRadius = UDim.new(0, 6)
+
+local fmCardStroke = Instance.new("UIStroke", FlyModeCard)
+fmCardStroke.Thickness = 1
+fmCardStroke.Color = CARD_STROKE
+
+local fmCardTitle = Instance.new("TextLabel", FlyModeCard)
+fmCardTitle.Size = UDim2.new(1, -12, 0, 16)
+fmCardTitle.Position = UDim2.new(0, 7, 0, 2)
+fmCardTitle.BackgroundTransparency = 1
+fmCardTitle.Text = "Chọn chế độ bay"
+fmCardTitle.Font = Enum.Font.Cartoon
+fmCardTitle.TextSize = 11
+fmCardTitle.TextColor3 = TEXT_COLOR
+fmCardTitle.TextXAlignment = Enum.TextXAlignment.Left
+fmCardTitle.ZIndex = 109
+
+local fmCardRow = Instance.new("Frame", FlyModeCard)
+fmCardRow.Size = UDim2.new(1, -14, 0, 20)
+fmCardRow.Position = UDim2.new(0, 7, 0, 20)
+fmCardRow.BackgroundTransparency = 1
+fmCardRow.ZIndex = 109
+
+local fmButtons = {}
+local function RefreshFlyModeUI(silent)
+    for key, btn in pairs(fmButtons) do
+        local active = (key == FlyMode)
+        btn.BackgroundColor3 = active and ON_BG or OFF_BG
+        btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(165, 195, 220)
+    end
+    if not silent then
+        MenuConfig.FlyMode = FlyMode
+        SaveMenuConfig()
+    end
+end
+
+for idx, modeName in ipairs({ "Tween", "Lerp" }) do
+    local btn = Instance.new("TextButton", fmCardRow)
+    btn.Size = UDim2.new(0.5, -2, 1, 0)
+    btn.Position = UDim2.new((idx - 1) * 0.5, (idx == 2) and 2 or 0, 0, 0)
+    btn.Text = modeName
+    btn.Font = Enum.Font.Cartoon
+    btn.TextSize = 10
+    btn.AutoButtonColor = false
+    btn.ZIndex = 110
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+
+    btn.MouseButton1Click:Connect(function()
+        FlyMode = modeName
+        CancelActiveFlyTween()
+        RefreshFlyModeUI(false)
+    end)
+    fmButtons[modeName] = btn
+end
+RefreshFlyModeUI(true)
+
+-- 2. Tốc độ bay
+CreateSliderIn(RightScroll, "Tốc độ bay", 150, 250, _G.SPEED, function(Value)
+    _G.SPEED = Value
+    MenuConfig.Speed = Value
+    SaveMenuConfig()
+end, 2)
+
+-- 3. Độ cao farm
+CreateSliderIn(RightScroll, "Độ cao farm", 0, 100, _G.DOCAO_MOB, function(Value)
+    _G.DOCAO_MOB = Value
+    MenuConfig.HeightMob = Value
+    SaveMenuConfig()
+end, 3)
+
+-- 4. Khoảng cách bring (dưới Độ cao farm)
+_G.BRING_DISTANCE = math.clamp(tonumber(MenuConfig.BringDistance) or 250, 100, 1000)
+CreateSliderIn(RightScroll, "Khoảng cách bring", 100, 1000, _G.BRING_DISTANCE, function(Value)
+    _G.BRING_DISTANCE = Value
+    MenuConfig.BringDistance = Value
+    SaveMenuConfig()
+end, 4)
+
+-- 5. Tốc độ thuyền (Slider + Toggle)
+CreateSliderIn(RightScroll, "Tốc độ thuyền", 100, 500, _G.BOAT_SPEED, function(Value)
+    _G.BOAT_SPEED = Value
+    MenuConfig.BoatSpeed = Value
+    SaveMenuConfig()
+end, 5)
+
+CreateToggleIn(RightScroll, "Tốc độ thuyền", MenuConfig.BoatEnabled, function(Value)
+    BoatEnabled = Value
+    MenuConfig.BoatEnabled = Value
+    SaveMenuConfig()
+end, nil, 6)
+
+-- 6. Fast Attack V1
+CreateToggleIn(RightScroll, "Fast Attack V1", normalFastAttackEnabled, function(Value)
+    normalFastAttackEnabled = Value
+    MenuConfig.NormalFastAttackEnabled = Value
+    SaveMenuConfig()
+end, nil, 7)
+
+-- 7. Fast Attack V2
+CreateToggleIn(RightScroll, "Fast Attack V2", enabled, function(Value)
+    enabled = Value
+    MenuConfig.FastAttackEnabled = Value
+    SaveMenuConfig()
+end, nil, 8)
+
+-- 8. Fast Attack Fruit
+CreateToggleIn(RightScroll, "Fast Attack Fruit", fruitAttackEnabled, function(Value)
+    fruitAttackEnabled = Value
+    MenuConfig.FruitAttackEnabled = Value
+    SaveMenuConfig()
+end, nil, 9)
 
 -- ===================================================
--- 2. TAB FRUIT: Bay tới trái
+-- 2. TAB FRUIT: BAY TỚI TRÁI & UpdStFruit (STORE FRUIT)
 -- ===================================================
-local FruitPage=TabPages.Fruit.Frame
+local FruitScroll = CreateSingleScroll(TabPages.Fruit)
 
-CreateTabToggle(FruitPage,"Bay tới trái",MenuConfig.FruitEnabled,function(Value)
-    FruitEnabled=Value
-    TargetFruit=nil
-    MenuConfig.FruitEnabled=Value
+CreateToggleIn(FruitScroll, "Bay tới trái", MenuConfig.FruitEnabled, function(Value)
+    FruitEnabled = Value
+    TargetFruit = nil
+    MenuConfig.FruitEnabled = Value
     SaveMenuConfig()
-end,nil,1)
+end, nil, 1)
+
+local replicated = ReplicatedStorage
+UpdStFruit = function()
+    local plr = LocalPlayer
+    local backpack = plr and plr:FindFirstChild("Backpack")
+    if not backpack then return end
+
+    for _, x in next, backpack:GetChildren() do
+        local StoreFruit = x:FindFirstChild("EatRemote", true)
+        if StoreFruit and StoreFruit.Parent then
+            pcall(function()
+                replicated.Remotes.CommF_:InvokeServer(
+                    "StoreFruit",
+                    StoreFruit.Parent:GetAttribute("OriginalName"),
+                    backpack:FindFirstChild(x.Name)
+                )
+            end)
+        end
+    end
+end
+
+local StoreFruitBtn = Instance.new("TextButton", FruitScroll)
+StoreFruitBtn.Name = "StoreFruitBtn"
+StoreFruitBtn.LayoutOrder = 2
+StoreFruitBtn.Size = UDim2.new(0.96, 0, 0, 34)
+StoreFruitBtn.Text = "Cất Trái (Store Fruit)"
+StoreFruitBtn.Font = Enum.Font.Cartoon
+StoreFruitBtn.TextSize = 12
+StoreFruitBtn.TextColor3 = TEXT_COLOR
+StoreFruitBtn.BackgroundColor3 = CARD_BG
+StoreFruitBtn.BackgroundTransparency = 0.25
+StoreFruitBtn.AutoButtonColor = false
+StoreFruitBtn.ZIndex = 108
+Instance.new("UICorner", StoreFruitBtn).CornerRadius = UDim.new(0, 6)
+
+local storeFruitStroke = Instance.new("UIStroke", StoreFruitBtn)
+storeFruitStroke.Thickness = 1
+storeFruitStroke.Color = CARD_STROKE
+
+StoreFruitBtn.MouseButton1Click:Connect(function()
+    UpdStFruit()
+end)
 
 -- ===================================================
--- 3. TAB RACE AND V4: Đền Thời Gian + Auto Race V4
+-- 3. TAB RACE AND V4: ĐỀN THỜI GIAN + AUTO RACE V4
 -- ===================================================
-local RaceV4Page=TabPages.RaceV4.Frame
+local RaceV4Scroll = CreateSingleScroll(TabPages.RaceV4)
 
-local TempleBtn=Instance.new("TextButton",RaceV4Page)
-TempleBtn.Name="TempleOfTimeBtn"
-TempleBtn.LayoutOrder=1
-TempleBtn.Size=UDim2.new(0.95,0,0,34)
-TempleBtn.Text="Đền Thời Gian"
-TempleBtn.Font=Enum.Font.Cartoon
-TempleBtn.TextSize=12
-TempleBtn.TextColor3=TEXT_COLOR
-TempleBtn.BackgroundColor3=CARD_BG
-TempleBtn.BackgroundTransparency=0.25
-TempleBtn.AutoButtonColor=false
-TempleBtn.ZIndex=7
-Instance.new("UICorner",TempleBtn).CornerRadius=UDim.new(0,6)
+local TempleBtn = Instance.new("TextButton", RaceV4Scroll)
+TempleBtn.Name = "TempleOfTimeBtn"
+TempleBtn.LayoutOrder = 1
+TempleBtn.Size = UDim2.new(0.96, 0, 0, 34)
+TempleBtn.Text = "Bay tới của tộc"
+TempleBtn.Font = Enum.Font.Cartoon
+TempleBtn.TextSize = 12
+TempleBtn.TextColor3 = TEXT_COLOR
+TempleBtn.BackgroundColor3 = CARD_BG
+TempleBtn.BackgroundTransparency = 0.25
+TempleBtn.AutoButtonColor = false
+TempleBtn.ZIndex = 108
+Instance.new("UICorner", TempleBtn).CornerRadius = UDim.new(0, 6)
 
-local templeStroke=Instance.new("UIStroke",TempleBtn)
-templeStroke.Thickness=1
-templeStroke.Color=CARD_STROKE
+local templeStroke = Instance.new("UIStroke", TempleBtn)
+templeStroke.Thickness = 1
+templeStroke.Color = CARD_STROKE
 
 TempleBtn.MouseButton1Click:Connect(function()
     SpawnToIsland("TempleOfTime")
 end)
 
-CreateTabToggle(RaceV4Page,"Auto Race V4",AutoRaceV4Enabled,function(Value)
-    AutoRaceV4Enabled=Value
-    MenuConfig.AutoRaceV4Enabled=Value
+CreateToggleIn(RaceV4Scroll, "Auto Race V4", AutoRaceV4Enabled, function(Value)
+    AutoRaceV4Enabled = Value
+    MenuConfig.AutoRaceV4Enabled = Value
     SaveMenuConfig()
-end,nil,2)
+end, nil, 2)
 
 task.spawn(function()
     while task.wait(0.2) do
         pcall(function()
             if AutoRaceV4Enabled then
-                local char=LocalPlayer.Character
-                local raceEnergy=char and char:FindFirstChild("RaceEnergy")
-                if raceEnergy and raceEnergy.Value==1 then
-                    local backpack=LocalPlayer:FindFirstChild("Backpack")
-                    local awakening=(backpack and backpack:FindFirstChild("Awakening")) or (char and char:FindFirstChild("Awakening"))
-                    local remote=awakening and awakening:FindFirstChild("RemoteFunction")
+                local char = LocalPlayer.Character
+                local raceEnergy = char and char:FindFirstChild("RaceEnergy")
+                if raceEnergy and raceEnergy.Value == 1 then
+                    local backpack = LocalPlayer:FindFirstChild("Backpack")
+                    local awakening = (backpack and backpack:FindFirstChild("Awakening")) or (char and char:FindFirstChild("Awakening"))
+                    local remote = awakening and awakening:FindFirstChild("RemoteFunction")
                     if remote then
-                        remote:InvokeServer({true})
+                        remote:InvokeServer({ true })
                     end
                 end
             end
@@ -2025,249 +2473,41 @@ task.spawn(function()
 end)
 
 -- ===================================================
--- 4. TAB ESP: ESP Trái, ESP NPC, ESP Thuyền (kèm ESP Đảo Sự Kiện)
+-- 4. TAB ESP: ESP TRÁI, ESP NPC, ESP THUYỀN
 -- ===================================================
-local EspPage=TabPages.ESP.Frame
+local EspScroll = CreateSingleScroll(TabPages.ESP)
 
-CreateTabToggle(EspPage,"ESP Trái",MenuConfig.EspFruitEnabled,function(Value)
+CreateToggleIn(EspScroll, "ESP Trái", MenuConfig.EspFruitEnabled, function(Value)
     SetFruitESPEnabled(Value)
-    MenuConfig.EspFruitEnabled=Value
+    MenuConfig.EspFruitEnabled = Value
     SaveMenuConfig()
-end,nil,1)
+end, nil, 1)
 
-CreateTabToggle(EspPage,"ESP NPC",MenuConfig.EspNpcEnabled,function(Value)
+CreateToggleIn(EspScroll, "ESP NPC Bán trái", MenuConfig.EspNpcEnabled, function(Value)
     SetNpcESPEnabled(Value)
-    MenuConfig.EspNpcEnabled=Value
+    MenuConfig.EspNpcEnabled = Value
     SaveMenuConfig()
-end,"Advanced Fruit Dealer",2)
+end, nil, 2)
 
-CreateTabToggle(EspPage,"ESP Thuyền",EspBoatEnabled,function(Value)
-    EspBoatEnabled=Value
-    _G.BoatESP=Value
+CreateToggleIn(EspScroll, "ESP Thuyền Của Bạn", EspBoatEnabled, function(Value)
+    EspBoatEnabled = Value
+    _G.BoatESP = Value
     if not Value then
-        cachedMyBoatCore=nil
-        local boatsFolder=Workspace:FindFirstChild("Boats")
+        cachedMyBoatCore = nil
+        local boatsFolder = Workspace:FindFirstChild("Boats")
         if boatsFolder then
-            for _,boat in ipairs(boatsFolder:GetChildren()) do
-                for _,bill in ipairs(boat:GetDescendants()) do
-                    if bill:IsA("BillboardGui") and bill.Name=="AxiomBoatESP" then
+            for _, boat in ipairs(boatsFolder:GetChildren()) do
+                for _, bill in ipairs(boat:GetDescendants()) do
+                    if bill:IsA("BillboardGui") and bill.Name == "AxiomBoatESP" then
                         bill:Destroy()
                     end
                 end
             end
         end
     end
-    MenuConfig.EspBoatEnabled=Value
+    MenuConfig.EspBoatEnabled = Value
     SaveMenuConfig()
-end,nil,3)
-
-CreateTabToggle(EspPage,"ESP Đảo Sự Kiện",MenuConfig.EspEventIslandEnabled,function(Value)
-    SetEventIslandESPEnabled(Value)
-    MenuConfig.EspEventIslandEnabled=Value
-    SaveMenuConfig()
-end,nil,4)
-
--- ===================================================
--- 5. TAB CÀI ĐẶT: Chế độ bay, Tốc độ bay, Tốc độ thuyền, Vũ khí, Fast Attack V1/V2, Fast Attack Fruit
--- ===================================================
-local SettingsPage=TabPages.Settings.Frame
-
--- Bộ chọn chế độ bay (Tween / Lerp)
-local FlyModeHolder=Instance.new("Frame",SettingsPage)
-FlyModeHolder.Name="FlyModeSelector"
-FlyModeHolder.LayoutOrder=1
-FlyModeHolder.Size=UDim2.new(0.95,0,0,48)
-FlyModeHolder.BackgroundColor3=CARD_BG
-FlyModeHolder.BackgroundTransparency=0.25
-FlyModeHolder.BorderSizePixel=0
-FlyModeHolder.ZIndex=7
-Instance.new("UICorner",FlyModeHolder).CornerRadius=UDim.new(0,6)
-
-local FlyModeStroke=Instance.new("UIStroke",FlyModeHolder)
-FlyModeStroke.Thickness=1
-FlyModeStroke.Color=CARD_STROKE
-
-local FlyModeTitle=Instance.new("TextLabel",FlyModeHolder)
-FlyModeTitle.Size=UDim2.new(1,-12,0,17)
-FlyModeTitle.Position=UDim2.new(0,7,0,3)
-FlyModeTitle.BackgroundTransparency=1
-FlyModeTitle.Text="CHẾ ĐỘ BAY"
-FlyModeTitle.Font=Enum.Font.Cartoon
-FlyModeTitle.TextSize=11
-FlyModeTitle.TextColor3=TEXT_COLOR
-FlyModeTitle.TextXAlignment=Enum.TextXAlignment.Left
-FlyModeTitle.ZIndex=8
-
-local FlyModeRow=Instance.new("Frame",FlyModeHolder)
-FlyModeRow.Size=UDim2.new(1,-14,0,21)
-FlyModeRow.Position=UDim2.new(0,7,0,22)
-FlyModeRow.BackgroundTransparency=1
-FlyModeRow.ZIndex=8
-
-local FlyModeLayout=Instance.new("UIListLayout",FlyModeRow)
-FlyModeLayout.FillDirection=Enum.FillDirection.Horizontal
-FlyModeLayout.SortOrder=Enum.SortOrder.LayoutOrder
-FlyModeLayout.Padding=UDim.new(0,6)
-
-local FlyModeButtons={}
-local function RefreshFlyModeUI(silent)
-    for key,item in pairs(FlyModeButtons) do
-        local active=(key==FlyMode)
-        item.Btn.BackgroundColor3=active and ON_BG or OFF_BG
-        item.Btn.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(165,195,220)
-        item.Stroke.Color=active and BLUE or Color3.fromRGB(70,80,90)
-    end
-    if not silent then
-        MenuConfig.FlyMode=FlyMode
-        SaveMenuConfig()
-    end
-end
-
-for idx,choice in ipairs({{Key="Tween",Text="Tween"},{Key="Lerp",Text="Lerp"}}) do
-    local ModeBtn=Instance.new("TextButton",FlyModeRow)
-    ModeBtn.LayoutOrder=idx
-    ModeBtn.Size=UDim2.new(0.5,-3,1,0)
-    ModeBtn.BackgroundColor3=OFF_BG
-    ModeBtn.AutoButtonColor=false
-    ModeBtn.Text=choice.Text
-    ModeBtn.Font=Enum.Font.Cartoon
-    ModeBtn.TextSize=11
-    ModeBtn.TextColor3=Color3.fromRGB(165,195,220)
-    ModeBtn.ZIndex=9
-    Instance.new("UICorner",ModeBtn).CornerRadius=UDim.new(0,5)
-
-    local ModeStroke=Instance.new("UIStroke",ModeBtn)
-    ModeStroke.Thickness=1
-    ModeStroke.Color=Color3.fromRGB(70,80,90)
-
-    FlyModeButtons[choice.Key]={Btn=ModeBtn,Stroke=ModeStroke}
-
-    ModeBtn.MouseButton1Click:Connect(function()
-        FlyMode=choice.Key
-        CancelActiveFlyTween()
-        RefreshFlyModeUI(false)
-    end)
-end
-RefreshFlyModeUI(true)
-
-CreateTabSlider(SettingsPage,"Tốc độ bay",150,250,_G.SPEED,function(Value)
-    _G.SPEED=Value
-    MenuConfig.Speed=Value
-    SaveMenuConfig()
-end,2)
-
-CreateTabSlider(SettingsPage,"Tốc độ thuyền",100,500,_G.BOAT_SPEED,function(Value)
-    _G.BOAT_SPEED=Value
-    MenuConfig.BoatSpeed=Value
-    SaveMenuConfig()
-end,3)
-
-CreateTabToggle(SettingsPage,"Tốc độ thuyền",MenuConfig.BoatEnabled,function(Value)
-    BoatEnabled=Value
-    MenuConfig.BoatEnabled=Value
-    SaveMenuConfig()
-end,"Áp dụng tốc độ cho thuyền",4)
-
-local TOOL=(tostring(MenuConfig.FastAttackTool):lower()=="sword") and "Sword" or "Melee"
-local lastEquipTime=0
-local enabled=MenuConfig.FastAttackEnabled and true or false
-local normalFastAttackEnabled=MenuConfig.NormalFastAttackEnabled and true or false
-local fruitAttackEnabled=MenuConfig.FruitAttackEnabled and true or false
-
--- Bộ chọn vũ khí Fast Attack (Melee / Sword)
-local WeaponHolder=Instance.new("Frame",SettingsPage)
-WeaponHolder.LayoutOrder=5
-WeaponHolder.Size=UDim2.new(0.95,0,0,48)
-WeaponHolder.BackgroundColor3=CARD_BG
-WeaponHolder.BackgroundTransparency=0.25
-WeaponHolder.BorderSizePixel=0
-WeaponHolder.ZIndex=7
-Instance.new("UICorner",WeaponHolder).CornerRadius=UDim.new(0,6)
-
-local WeaponStroke=Instance.new("UIStroke",WeaponHolder)
-WeaponStroke.Thickness=1
-WeaponStroke.Color=CARD_STROKE
-
-local WeaponTitle=Instance.new("TextLabel",WeaponHolder)
-WeaponTitle.Size=UDim2.new(1,-12,0,17)
-WeaponTitle.Position=UDim2.new(0,7,0,3)
-WeaponTitle.BackgroundTransparency=1
-WeaponTitle.Text="VŨ KHÍ FAST ATTACK V2"
-WeaponTitle.Font=Enum.Font.Cartoon
-WeaponTitle.TextSize=10
-WeaponTitle.TextColor3=TEXT_COLOR
-WeaponTitle.TextXAlignment=Enum.TextXAlignment.Left
-WeaponTitle.ZIndex=8
-
-local WeaponRow=Instance.new("Frame",WeaponHolder)
-WeaponRow.Size=UDim2.new(1,-14,0,21)
-WeaponRow.Position=UDim2.new(0,7,0,22)
-WeaponRow.BackgroundTransparency=1
-WeaponRow.ZIndex=8
-
-local WeaponRowLayout=Instance.new("UIListLayout",WeaponRow)
-WeaponRowLayout.FillDirection=Enum.FillDirection.Horizontal
-WeaponRowLayout.SortOrder=Enum.SortOrder.LayoutOrder
-WeaponRowLayout.Padding=UDim.new(0,6)
-
-local WeaponButtons={}
-local function RefreshWeaponUI(silent)
-    for key,item in pairs(WeaponButtons) do
-        local active=(key==TOOL)
-        item.Btn.BackgroundColor3=active and ON_BG or OFF_BG
-        item.Btn.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(165,195,220)
-        item.Stroke.Color=active and BLUE or Color3.fromRGB(70,80,90)
-    end
-    if not silent then
-        lastEquipTime=0
-        MenuConfig.FastAttackTool=TOOL
-        SaveMenuConfig()
-    end
-end
-
-for idx,choice in ipairs({{Key="Melee",Text="Melee"},{Key="Sword",Text="Sword"}}) do
-    local OptBtn=Instance.new("TextButton",WeaponRow)
-    OptBtn.LayoutOrder=idx
-    OptBtn.Size=UDim2.new(0.5,-3,1,0)
-    OptBtn.BackgroundColor3=OFF_BG
-    OptBtn.AutoButtonColor=false
-    OptBtn.Text=choice.Text
-    OptBtn.Font=Enum.Font.Cartoon
-    OptBtn.TextSize=11
-    OptBtn.TextColor3=Color3.fromRGB(165,195,220)
-    OptBtn.ZIndex=9
-    Instance.new("UICorner",OptBtn).CornerRadius=UDim.new(0,5)
-
-    local OptStroke=Instance.new("UIStroke",OptBtn)
-    OptStroke.Thickness=1
-    OptStroke.Color=Color3.fromRGB(70,80,90)
-
-    WeaponButtons[choice.Key]={Btn=OptBtn,Stroke=OptStroke}
-
-    OptBtn.MouseButton1Click:Connect(function()
-        TOOL=choice.Key
-        RefreshWeaponUI(false)
-    end)
-end
-RefreshWeaponUI(true)
-
-CreateTabToggle(SettingsPage,"Fast Attack V2",enabled,function(Value)
-    enabled=Value
-    MenuConfig.FastAttackEnabled=Value
-    SaveMenuConfig()
-end,"Đánh không cần cầm võ",6)
-
-CreateTabToggle(SettingsPage,"Fast Attack V1",normalFastAttackEnabled,function(Value)
-    normalFastAttackEnabled=Value
-    MenuConfig.NormalFastAttackEnabled=Value
-    SaveMenuConfig()
-end,"Đánh như bình thường",7)
-
-CreateTabToggle(SettingsPage,"Fast Attack Fruit",fruitAttackEnabled,function(Value)
-    fruitAttackEnabled=Value
-    MenuConfig.FruitAttackEnabled=Value
-    SaveMenuConfig()
-end,"Đánh không cần cầm trái",8)
+end, nil, 3)
 
 SwitchTab(ActiveTabKey)
 
@@ -2962,7 +3202,7 @@ task.spawn(function()
                 task.wait(0.05)
             else
                 local currentTime=tick()
-                if currentTime-lastFruitFalseTick>=1 then
+                if currentTime-lastFruitFalseTick>=2 then
                     if remote then
                         pcall(function()
                             remote:FireServer(false)
