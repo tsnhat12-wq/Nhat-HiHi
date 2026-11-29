@@ -536,6 +536,230 @@ task.spawn(function()
                     bill.StudsOffset=Vector3.new(0,6,0)
                     bill.AlwaysOnTop=true
 
+                            local name=Instance.new("TextLabel",bill)
+                            name.Name="Text"
+                            name.Size=UDim2.new(1,0,1,0)
+                            name.BackgroundTransparency=1
+                            name.TextSize=9
+                            name.TextColor3=Color3.fromRGB(0,255,255)
+                            name.TextStrokeTransparency=0
+                            name.TextStrokeColor3=Color3.fromRGB(0,0,0)
+                        end
+
+                        local textLabel=bill:FindFirstChild("Text")
+                        if textLabel then
+                            textLabel.Text=handle.Parent.Name.."\n"..distMeters.." m"
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.2) do
+        if AdvancedFruitDealerESP then
+            local foundDealer=nil
+            local npcs=ReplicatedStorage:FindFirstChild("NPCs")
+
+            if npcs then
+                for _,v in ipairs(npcs:GetChildren()) do
+                    if v.Name=="Advanced Fruit Dealer" then
+                        foundDealer=v
+                        break
+                    end
+                end
+            end
+
+            cachedAdvancedFruitDealer=foundDealer
+        else
+            cachedAdvancedFruitDealer=nil
+
+            local oldAdv=Workspace:FindFirstChild("Adv")
+            if oldAdv then
+                oldAdv:Destroy()
+            end
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.01) do
+        if AdvancedFruitDealerESP and cachedAdvancedFruitDealer then
+            pcall(function()
+                local myRoot=GetRoot()
+                local dealerRoot=cachedAdvancedFruitDealer:FindFirstChild("HumanoidRootPart")
+
+                if not myRoot or not dealerRoot then return end
+
+                local adv=Workspace:FindFirstChild("Adv")
+
+                if not adv then
+                    adv=Instance.new("Part")
+                    adv.Name="Adv"
+                    adv.Size=Vector3.new(1,1,1)
+                    adv.Transparency=1
+                    adv.Anchored=true
+                    adv.CanCollide=false
+                    adv.CanTouch=false
+                    adv.CanQuery=false
+                    adv.CFrame=dealerRoot.CFrame
+                    adv.Parent=Workspace
+                else
+                    adv.CFrame=dealerRoot.CFrame
+                end
+
+                local distMeters=math.floor((myRoot.Position-dealerRoot.Position).Magnitude/10)
+                local bill=adv:FindFirstChild("NameEsp")
+
+                if not bill then
+                    bill=Instance.new("BillboardGui",adv)
+                    bill.Name="NameEsp"
+                    bill.Size=UDim2.new(0,200,0,50)
+                    bill.StudsOffset=Vector3.new(0,4,0)
+                    bill.AlwaysOnTop=true
+
+                    local text=Instance.new("TextLabel",bill)
+                    text.Name="Text"
+                    text.Size=UDim2.new(1,0,1,0)
+                    text.BackgroundTransparency=1
+                    text.TextSize=9
+                    text.TextColor3=Color3.fromRGB(80,245,245)
+                    text.TextStrokeTransparency=0
+                    text.TextStrokeColor3=Color3.fromRGB(0,0,0)
+                end
+
+                local textLabel=bill:FindFirstChild("Text")
+
+                if textLabel then
+                    textLabel.Text=cachedAdvancedFruitDealer.Name.."\n"..distMeters.." m"
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.25) do
+        if EspEventIsland then
+            local list={}
+            local worldOrigin=Workspace:FindFirstChild("_WorldOrigin")
+            local locationsFolder=worldOrigin and worldOrigin:FindFirstChild("Locations")
+
+            if locationsFolder then
+                for _,v in ipairs(locationsFolder:GetChildren()) do
+                    pcall(function()
+                        if EventIslandNames[v.Name] then
+                            table.insert(list,v)
+                        end
+                    end)
+                end
+            end
+
+            cachedEventIslands=list
+        else
+            table.clear(cachedEventIslands)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.02) do
+        if EspEventIsland and #cachedEventIslands>0 then
+            pcall(function()
+                local myRoot=GetRoot()
+                if not myRoot then return end
+
+                for _,island in ipairs(cachedEventIslands) do
+                    if island and island.Parent then
+                        local islandPosition=island:IsA("BasePart") and island.Position or island:GetPivot().Position
+                        local distMeters=math.floor((myRoot.Position-islandPosition).Magnitude/10)
+                        local bill=island:FindFirstChild("NameEsp")
+
+                        if not bill then
+                            bill=Instance.new("BillboardGui",island)
+                            bill.Name="NameEsp"
+                            bill.StudsOffset=Vector3.new(0,5,0)
+                            bill.Size=UDim2.new(0,200,0,50)
+                            bill.AlwaysOnTop=true
+
+                            local name=Instance.new("TextLabel",bill)
+                            name.Name="Text"
+                            name.Size=UDim2.new(1,0,1,0)
+                            name.BackgroundTransparency=1
+                            name.TextSize=9
+                            name.TextColor3=Color3.fromRGB(80,245,245)
+                            name.TextStrokeTransparency=0
+                            name.TextStrokeColor3=Color3.fromRGB(0,0,0)
+                        end
+
+                        local textLabel=bill:FindFirstChild("Text")
+                        if textLabel then
+                            textLabel.Text=island.Name.."\n"..distMeters.." m"
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.2) do
+        if _G.BoatESP then
+            local foundBoatCore=nil
+
+            pcall(function()
+                local boatsFolder=Workspace:FindFirstChild("Boats")
+                if not boatsFolder then return end
+
+                for _,boat in ipairs(boatsFolder:GetChildren()) do
+                    local isMyBoat=boat.Name:find(Player.Name)~=nil
+
+                    if not isMyBoat then
+                        for _,descendant in ipairs(boat:GetDescendants()) do
+                            if descendant:IsA("ObjectValue") and descendant.Value==Player then
+                                isMyBoat=true
+                                break
+                            elseif descendant:IsA("StringValue") and descendant.Value==Player.Name then
+                                isMyBoat=true
+                                break
+                            end
+                        end
+                    end
+
+                    if isMyBoat then
+                        foundBoatCore=boat.PrimaryPart or boat:FindFirstChild("Hull") or boat:FindFirstChild("Seat") or boat:FindFirstChildOfClass("BasePart")
+                        if foundBoatCore then break end
+                    end
+                end
+            end)
+
+            cachedMyBoatCore=foundBoatCore
+        else
+            cachedMyBoatCore=nil
+        end
+    end
+end)
+
+task.spawn(function()
+    while task.wait(0.01) do
+        if _G.BoatESP and cachedMyBoatCore and cachedMyBoatCore.Parent then
+            pcall(function()
+                local myRoot=GetRoot()
+                if not myRoot then return end
+
+                local distMeters=math.floor((cachedMyBoatCore.Position-myRoot.Position).Magnitude/10)
+                local bill=cachedMyBoatCore:FindFirstChild("AxiomBoatESP")
+
+                if not bill then
+                    bill=Instance.new("BillboardGui")
+                    bill.Name="AxiomBoatESP"
+                    bill.Size=UDim2.new(0,200,0,50)
+                    bill.StudsOffset=Vector3.new(0,6,0)
+                    bill.AlwaysOnTop=true
+
                     local txt=Instance.new("TextLabel",bill)
                     txt.Name="Text"
                     txt.Size=UDim2.new(1,0,1,0)
@@ -889,6 +1113,7 @@ local function IsBloxFruitsMob(Model)
 
     return true
 end
+
 
 local function FindNearestMob()
     local MyRoot=GetRoot()
@@ -1538,105 +1763,6 @@ task.spawn(function()
 
                 if nearestSame and nearestSame:FindFirstChild("HumanoidRootPart") then
                     local mobCF=nearestSame.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
-                    BoneActiveTargetCF=mobCF
-                    if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
-                        SharedBatBring=true
-                    end
-                end
-                continue
-            end
-        end
-
-        local mob,mobName=FindNearestMobFromList(BoneTargetMobs)
-        if mob and mobName and mob:FindFirstChild("HumanoidRootPart") then
-            SharedLockedMobName=mobName
-            SharedCurrentMons={mob}
-            local mobCF=mob.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
-            BoneActiveTargetCF=mobCF
-            if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
-                SharedBatBring=true
-            end
-        else
-            SharedBatBring=false
-            BoneActiveTargetCF=BONE_FALLBACK_CF
-        end
-    end
-end)
-
-task.spawn(function()
-    local commF=ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
-    while task.wait(0.15) do
-        if not CakePrinceFarmEnabled or TempleFlyConnection or MobEnabled or BoneFarmEnabled then
-            if not MobEnabled and not BoneFarmEnabled then
-                SharedBatBring=false
-            end
-            CakeActiveTargetCF=nil
-            continue
-        end
-
-        local root=GetRoot()
-        local hum=LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-        if not root or not hum or hum.Health<=0 then
-            SharedBatBring=false
-            CakeActiveTargetCF=nil
-            continue
-        end
-
-        local aboveHeight=GetCurrentFarmAboveHeight()
-        local boss=GetCakePrinceBoss()
-        if boss then
-            SharedBatBring=false
-            ResetSharedMobLock()
-
-            if (root.Position-CAKE_ANCHOR_CF.Position).Magnitude>18 then
-                CakeActiveTargetCF=CAKE_ANCHOR_CF
-            else
-                local bossHRP=boss:FindFirstChild("HumanoidRootPart")
-                if bossHRP then
-                    CakeActiveTargetCF=bossHRP.CFrame*CFrame.new(0,aboveHeight,0)
-                end
-            end
-            continue
-        end
-
-        if BoneAutoQuestEnabled and not HasQuestUI() then
-            ResetSharedMobLock()
-            SharedBatBring=false
-            CakeActiveTargetCF=CAKE_QUEST_NPC_CF
-
-            if (root.Position-CAKE_QUEST_NPC_CF.Position).Magnitude<=4 and (tick()-CakeLastQuestTime>=1.5) then
-                CakeLastQuestTime=tick()
-                local chosen=CakeQuestData[math.random(1,#CakeQuestData)]
-                pcall(function()
-                    commF:InvokeServer(unpack(chosen))
-                end)
-                task.wait(0.35)
-            end
-            continue
-        end
-
-        if SharedLockedMobName then
-            local sameNameMobs=GetAliveMobsByName(SharedLockedMobName)
-            if #sameNameMobs==0 then
-                ResetSharedMobLock()
-                SharedBatBring=false
-                CakeActiveTargetCF=nil
-            else
-                local nearestSame=nil
-                local minDist=math.huge
-                for _,mob in ipairs(sameNameMobs) do
-                    local hrp=mob:FindFirstChild("HumanoidRootPart")
-                    if hrp then
-                        local d=(hrp.Position-root.Position).Magnitude
-                        if d<minDist then
-                            minDist=d
-                            nearestSame=mob
-                        end
-                    end
-                end
-
-                if nearestSame and nearestSame:FindFirstChild("HumanoidRootPart") then
-                    local mobCF=nearestSame.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
                     CakeActiveTargetCF=mobCF
                     if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
                         SharedBatBring=true
@@ -1982,8 +2108,10 @@ local function FindWeaponToolInBackpack(weaponName, weaponType)
     return nil
 end
 
+-- Thay thế đoạn EquipSelectedWeaponIfNeeded cũ bằng duy nhất hàm này:
 local function EquipSelectedWeaponIfNeeded()
-    if not (MobEnabled or BoneFarmEnabled) then return end
+    if enabled then return end
+    if not (MobEnabled or BoneFarmEnabled or CakePrinceFarmEnabled) then return end
     local char = LocalPlayer.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if not char or not hum or hum.Health <= 0 then return end
@@ -2593,21 +2721,12 @@ end, "Nhận nhiệm vụ Bone/Cake", 5)
 local ChestDivider = Instance.new("Frame", LeftScroll)
 ChestDivider.Name = "ChestDivider"
 ChestDivider.LayoutOrder = 6
-ChestDivider.Size = UDim2.new(0.92, 0, 0, 3)
-ChestDivider.BackgroundColor3 = BLUE
-ChestDivider.BackgroundTransparency = 0
+ChestDivider.Size = UDim2.new(0.88, 0, 0, 3)
+ChestDivider.BackgroundColor3 = CARD_STROKE
+ChestDivider.BackgroundTransparency = 0.25
 ChestDivider.BorderSizePixel = 0
 ChestDivider.ZIndex = 108
 Instance.new("UICorner", ChestDivider).CornerRadius = UDim.new(1, 0)
-
-local chestDividerGrad = Instance.new("UIGradient", ChestDivider)
-chestDividerGrad.Transparency = NumberSequence.new({
-	NumberSequenceKeypoint.new(0.0, 1.0),
-	NumberSequenceKeypoint.new(0.2, 0.55),
-	NumberSequenceKeypoint.new(0.5, 0.0),
-	NumberSequenceKeypoint.new(0.8, 0.55),
-	NumberSequenceKeypoint.new(1.0, 1.0),
-})
 
 CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Value)
     ChestEnabled = Value
@@ -2698,6 +2817,7 @@ CreateSliderIn(RightScroll, "Độ cao farm", 0, 100, _G.DOCAO_MOB, function(Val
     MenuConfig.HeightMob = Value
     SaveMenuConfig()
 end, 3)
+
 
 -- 4. Khoảng cách bring (dưới Độ cao farm)
 _G.BRING_DISTANCE = math.clamp(tonumber(MenuConfig.BringDistance) or 250, 100, 1000)
@@ -2818,8 +2938,17 @@ local templeStroke = Instance.new("UIStroke", TempleBtn)
 templeStroke.Thickness = 1
 templeStroke.Color = CARD_STROKE
 
+-- An toàn cho nút Bay tới cửa tộc (nếu SpawnToIsland chưa có sẵn ở đoạn khác):
 TempleBtn.MouseButton1Click:Connect(function()
-    SpawnToIsland("TempleOfTime")
+    if typeof(SpawnToIsland) == "function" then
+        pcall(function()
+            SpawnToIsland("TempleOfTime")
+        end)
+    else
+        pcall(function()
+            ReplicatedStorage.Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(28286.35546875, 14896.8505859375, 102.62469482421875))
+        end)
+    end
 end)
 
 CreateToggleIn(RaceV4Scroll, "Auto Race V4", AutoRaceV4Enabled, function(Value)
