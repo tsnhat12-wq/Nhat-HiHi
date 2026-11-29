@@ -24,6 +24,7 @@ local CONFIG_FILE="sea_menu_config.json"
 local DefaultConfig={
     Speed=220,
     HeightMob=35,
+    BringDistance=250,
     BoatSpeed=450,
     FlyMode="Tween",
     FruitEnabled=false,
@@ -35,6 +36,8 @@ local DefaultConfig={
     FastAttackTool="Melee",
     BoneFarmEnabled=false,
     BoneAutoQuestEnabled=true,
+    CakePrinceFarmEnabled=false,
+    AutoSpawnCakePrince=true,
     FruitAttackEnabled=false,
     EspFruitEnabled=true,
     EspEventIslandEnabled=true,
@@ -61,6 +64,7 @@ local function LoadMenuConfig()
     local cfg={
         Speed=DefaultConfig.Speed,
         HeightMob=DefaultConfig.HeightMob,
+        BringDistance=DefaultConfig.BringDistance,
         BoatSpeed=DefaultConfig.BoatSpeed,
         FlyMode=DefaultConfig.FlyMode,
         FruitEnabled=DefaultConfig.FruitEnabled,
@@ -72,6 +76,8 @@ local function LoadMenuConfig()
         FastAttackTool=DefaultConfig.FastAttackTool,
         BoneFarmEnabled=DefaultConfig.BoneFarmEnabled,
         BoneAutoQuestEnabled=DefaultConfig.BoneAutoQuestEnabled,
+        CakePrinceFarmEnabled=DefaultConfig.CakePrinceFarmEnabled,
+        AutoSpawnCakePrince=DefaultConfig.AutoSpawnCakePrince,
         FruitAttackEnabled=DefaultConfig.FruitAttackEnabled,
         EspFruitEnabled=DefaultConfig.EspFruitEnabled,
         EspEventIslandEnabled=DefaultConfig.EspEventIslandEnabled,
@@ -84,6 +90,7 @@ local function LoadMenuConfig()
         if typeof(tbl)~="table" then return end
         if tonumber(tbl.Speed) then cfg.Speed=tonumber(tbl.Speed) end
         if tonumber(tbl.HeightMob) then cfg.HeightMob=tonumber(tbl.HeightMob) end
+        if tonumber(tbl.BringDistance) then cfg.BringDistance=tonumber(tbl.BringDistance) end
         if tonumber(tbl.BoatSpeed) then cfg.BoatSpeed=tonumber(tbl.BoatSpeed) end
         if tbl.FlyMode~=nil then cfg.FlyMode=NormalizeFlyMode(tbl.FlyMode) end
         if typeof(tbl.FruitEnabled)=="boolean" then cfg.FruitEnabled=tbl.FruitEnabled end
@@ -95,6 +102,8 @@ local function LoadMenuConfig()
         if tbl.FastAttackTool~=nil then cfg.FastAttackTool=NormalizeFastAttackTool(tbl.FastAttackTool) end
         if typeof(tbl.BoneFarmEnabled)=="boolean" then cfg.BoneFarmEnabled=tbl.BoneFarmEnabled end
         if typeof(tbl.BoneAutoQuestEnabled)=="boolean" then cfg.BoneAutoQuestEnabled=tbl.BoneAutoQuestEnabled end
+        if typeof(tbl.CakePrinceFarmEnabled)=="boolean" then cfg.CakePrinceFarmEnabled=tbl.CakePrinceFarmEnabled end
+        if typeof(tbl.AutoSpawnCakePrince)=="boolean" then cfg.AutoSpawnCakePrince=tbl.AutoSpawnCakePrince end
         if typeof(tbl.FruitAttackEnabled)=="boolean" then cfg.FruitAttackEnabled=tbl.FruitAttackEnabled end
         if typeof(tbl.EspFruitEnabled)=="boolean" then cfg.EspFruitEnabled=tbl.EspFruitEnabled end
         if typeof(tbl.EspEventIslandEnabled)=="boolean" then cfg.EspEventIslandEnabled=tbl.EspEventIslandEnabled end
@@ -154,13 +163,14 @@ local SeaGui=Instance.new("ScreenGui")
 SeaGui.Name="SeaMenu_Gui"
 SeaGui.ResetOnSpawn=false
 SeaGui.IgnoreGuiInset=true
-SeaGui.DisplayOrder=999999
+SeaGui.DisplayOrder=2147483647
 SeaGui.Parent=LocalPlayer:WaitForChild("PlayerGui")
 
 _G.SPEED=math.clamp(MenuConfig.Speed,150,250)
 _G.BOOST_SPEED=5000
 _G.BOOST_DISTANCE=100
 _G.DOCAO_MOB=math.clamp(MenuConfig.HeightMob,0,100)
+_G.BRING_DISTANCE=math.clamp(MenuConfig.BringDistance,100,1000)
 _G.DOCAO_CHEST=0
 _G.DOCAO_FRUIT=1
 _G.DOXATP=0
@@ -168,6 +178,7 @@ _G.BOAT_SPEED=math.clamp(MenuConfig.BoatSpeed,100,500)
 
 MenuConfig.Speed=_G.SPEED
 MenuConfig.HeightMob=_G.DOCAO_MOB
+MenuConfig.BringDistance=_G.BRING_DISTANCE
 MenuConfig.BoatSpeed=_G.BOAT_SPEED
 MenuConfig.FastAttackTool=NormalizeFastAttackTool(MenuConfig.FastAttackTool)
 MenuConfig.FlyMode=NormalizeFlyMode(MenuConfig.FlyMode)
@@ -184,6 +195,8 @@ local EspBoatEnabled=(MenuConfig.EspBoatEnabled~=false)
 local AutoRaceV4Enabled=MenuConfig.AutoRaceV4Enabled and true or false
 local BoneFarmEnabled=MenuConfig.BoneFarmEnabled and true or false
 local BoneAutoQuestEnabled=(MenuConfig.BoneAutoQuestEnabled~=false)
+local CakePrinceFarmEnabled=MenuConfig.CakePrinceFarmEnabled and true or false
+local AutoSpawnCakePrince=(MenuConfig.AutoSpawnCakePrince~=false)
 
 _G.BoatESP=EspBoatEnabled
 
@@ -959,16 +972,19 @@ local function FindNearestFruit()
 end
 
 -- ===================================================
--- ĐOẠN 2B: FARM BONE, BRING QUÁI & LOOP HEARTBEAT ĐIỀU KHIỂN BAY
+-- ĐOẠN 2B-1: BRING CHUNG, FARM BONE & FARM CAKE PRINCE
 -- ===================================================
 local BONE_QUEST_NPC_CF=CFrame.new(-9516.99316,172.01718,6078.46533)
 local BONE_FALLBACK_CF=CFrame.new(-9495.6806640625,453.58624267578125,5977.3486328125)
-local BONE_ABOVE_MOB_HEIGHT=20
-local BONE_PHAM_VI_BRING=1000
-local BONE_TOC_DO_BRING=700
-local BONE_SO_LUONG_MON=1
-local BONE_TU_DONG_DOI_MON=true
-local BONE_GOM_TAT_CA_QUAI=true
+
+local CAKE_QUEST_NPC_CF=CFrame.new(-1927.92,37.8,-12842.54)
+local CAKE_ANCHOR_CF=CFrame.new(-2151.82,149.32,-12404.91)
+local CAKE_FALLBACK_CF=CFrame.new(-2077,252,-12373)
+
+local SHARED_TOC_DO_BRING=700
+local SHARED_SO_LUONG_MON=1
+local SHARED_TU_DONG_DOI_MON=true
+local SHARED_GOM_TAT_CA_QUAI=true
 
 local BoneTargetMobs={
     "Reborn Skeleton",
@@ -984,6 +1000,43 @@ local BoneQuestData={
     {"StartQuest","HauntedQuest1",2},
 }
 
+local CakeTargetMobs={
+    "Cookie Crafter",
+    "Cake Guard",
+    "Baking Staff",
+    "Head Baker",
+}
+
+local CakeQuestData={
+    {"StartQuest","CakeQuest2",2},
+    {"StartQuest","CakeQuest2",1},
+    {"StartQuest","CakeQuest1",1},
+    {"StartQuest","CakeQuest1",2},
+}
+
+local SharedBatBring=false
+local SharedCurrentMons={}
+local SharedLockedMobName=nil
+
+local BoneLastQuestTime=0
+local BoneActiveTargetCF=nil
+
+local CakeLastQuestTime=0
+local CakeActiveTargetCF=nil
+
+local function GetCurrentFarmAboveHeight()
+    return tonumber(_G.DOCAO_MOB) or 20
+end
+
+local function GetCurrentBringRange()
+    return tonumber(_G.BRING_DISTANCE) or 250
+end
+
+local function ResetSharedMobLock()
+    SharedLockedMobName=nil
+    SharedCurrentMons={}
+end
+
 local function IsAncestorsVisible(guiObj)
     local playerGui=LocalPlayer:FindFirstChild("PlayerGui")
     local current=guiObj
@@ -996,7 +1049,7 @@ local function IsAncestorsVisible(guiObj)
     return true
 end
 
-local function HasBoneQuestUI()
+local function HasQuestUI()
     local playerGui=LocalPlayer:FindFirstChild("PlayerGui")
     if not playerGui then return false end
     local trackedFrame=playerGui:FindFirstChild("TrackedQuestFrame",true)
@@ -1018,7 +1071,29 @@ local function HasBoneQuestUI()
     return true
 end
 
-local function GetAliveBoneMobsByName(mobName)
+local function GetCakePrinceBoss()
+    local enemiesFolder=Workspace:FindFirstChild("Enemies")
+    if not enemiesFolder then return nil end
+    for _,enemy in ipairs(enemiesFolder:GetChildren()) do
+        if string.lower(enemy.Name)=="cake prince" and IsBloxFruitsMob(enemy) then
+            return enemy
+        end
+    end
+    return nil
+end
+
+local function HasCakePrinceInEnemies()
+    local enemiesFolder=Workspace:FindFirstChild("Enemies")
+    if not enemiesFolder then return false end
+    for _,enemy in ipairs(enemiesFolder:GetChildren()) do
+        if string.lower(enemy.Name)=="cake prince" then
+            return true
+        end
+    end
+    return false
+end
+
+local function GetAliveMobsByName(mobName)
     local enemiesFolder=Workspace:FindFirstChild("Enemies")
     if not enemiesFolder then return {} end
     local list={}
@@ -1030,13 +1105,13 @@ local function GetAliveBoneMobsByName(mobName)
     return list
 end
 
-local function FindNearestBoneMobFromList()
+local function FindNearestMobFromList(mobList)
     local myRoot=GetRoot()
     local enemiesFolder=Workspace:FindFirstChild("Enemies")
     if not myRoot or not enemiesFolder then return nil,nil end
 
     local allowed={}
-    for _,name in ipairs(BoneTargetMobs) do
+    for _,name in ipairs(mobList) do
         allowed[name]=true
     end
 
@@ -1061,8 +1136,8 @@ local function FindNearestBoneMobFromList()
     return nil,nil
 end
 
-local function IsBoneNameUsed(name,ignoreIndex)
-    for idx,mon in ipairs(BoneCurrentMons) do
+local function IsSharedNameUsed(name,ignoreIndex)
+    for idx,mon in ipairs(SharedCurrentMons) do
         if idx~=ignoreIndex and IsBloxFruitsMob(mon) and mon.Name==name then
             return true
         end
@@ -1070,7 +1145,7 @@ local function IsBoneNameUsed(name,ignoreIndex)
     return false
 end
 
-local function GetNearestNewBoneMon(ignoreIndex)
+local function GetNearestNewSharedMon(ignoreIndex)
     local myRoot=GetRoot()
     local enemiesFolder=Workspace:FindFirstChild("Enemies")
     if not myRoot or not enemiesFolder then return nil end
@@ -1078,11 +1153,11 @@ local function GetNearestNewBoneMon(ignoreIndex)
     local closest=nil
     local closestDist=math.huge
     for _,enemy in ipairs(enemiesFolder:GetChildren()) do
-        if BoneLockedMobName and enemy.Name~=BoneLockedMobName then
+        if SharedLockedMobName and enemy.Name~=SharedLockedMobName then
             continue
         end
         local root=enemy:FindFirstChild("HumanoidRootPart")
-        if root and IsBloxFruitsMob(enemy) and not IsBoneNameUsed(enemy.Name,ignoreIndex) then
+        if root and IsBloxFruitsMob(enemy) and not IsSharedNameUsed(enemy.Name,ignoreIndex) then
             local dist=(root.Position-myRoot.Position).Magnitude
             if dist<closestDist then
                 closestDist=dist
@@ -1093,12 +1168,12 @@ local function GetNearestNewBoneMon(ignoreIndex)
     return closest
 end
 
-local function GetCloserBoneMon(currentMon,ignoreIndex)
+local function GetCloserSharedMon(currentMon,ignoreIndex)
     local myRoot=GetRoot()
     local enemiesFolder=Workspace:FindFirstChild("Enemies")
     if not myRoot or not enemiesFolder then return nil end
     if not IsBloxFruitsMob(currentMon) then
-        return GetNearestNewBoneMon(ignoreIndex)
+        return GetNearestNewSharedMon(ignoreIndex)
     end
     local currentRoot=currentMon:FindFirstChild("HumanoidRootPart")
     if not currentRoot then return nil end
@@ -1108,11 +1183,11 @@ local function GetCloserBoneMon(currentMon,ignoreIndex)
     local closestDist=currentDist
     for _,enemy in ipairs(enemiesFolder:GetChildren()) do
         if enemy~=currentMon then
-            if BoneLockedMobName and enemy.Name~=BoneLockedMobName then
+            if SharedLockedMobName and enemy.Name~=SharedLockedMobName then
                 continue
             end
             local root=enemy:FindFirstChild("HumanoidRootPart")
-            if root and IsBloxFruitsMob(enemy) and not IsBoneNameUsed(enemy.Name,ignoreIndex) then
+            if root and IsBloxFruitsMob(enemy) and not IsSharedNameUsed(enemy.Name,ignoreIndex) then
                 local dist=(root.Position-myRoot.Position).Magnitude
                 if dist<closestDist then
                     closestDist=dist
@@ -1124,27 +1199,27 @@ local function GetCloserBoneMon(currentMon,ignoreIndex)
     return closest
 end
 
-local function UpdateBoneMons()
-    for idx=1,BONE_SO_LUONG_MON do
-        local mon=BoneCurrentMons[idx]
+local function UpdateSharedMons()
+    for idx=1,SHARED_SO_LUONG_MON do
+        local mon=SharedCurrentMons[idx]
         if not IsBloxFruitsMob(mon) then
-            BoneCurrentMons[idx]=GetNearestNewBoneMon(idx)
-        elseif BONE_TU_DONG_DOI_MON then
-            local closer=GetCloserBoneMon(mon,idx)
+            SharedCurrentMons[idx]=GetNearestNewSharedMon(idx)
+        elseif SHARED_TU_DONG_DOI_MON then
+            local closer=GetCloserSharedMon(mon,idx)
             if closer then
-                BoneCurrentMons[idx]=closer
+                SharedCurrentMons[idx]=closer
             end
         end
     end
-    for idx=#BoneCurrentMons,BONE_SO_LUONG_MON+1,-1 do
-        BoneCurrentMons[idx]=nil
+    for idx=#SharedCurrentMons,SHARED_SO_LUONG_MON+1,-1 do
+        SharedCurrentMons[idx]=nil
     end
-    for idx=1,BONE_SO_LUONG_MON do
-        if not BoneCurrentMons[idx] then
-            BoneCurrentMons[idx]=GetNearestNewBoneMon(idx)
+    for idx=1,SHARED_SO_LUONG_MON do
+        if not SharedCurrentMons[idx] then
+            SharedCurrentMons[idx]=GetNearestNewSharedMon(idx)
         end
     end
-    return BoneCurrentMons
+    return SharedCurrentMons
 end
 
 local function HasNetworkOwnership(part)
@@ -1173,8 +1248,10 @@ local function DisableMobCollision(mob)
     end
 end
 
-local function BringBoneEnemies()
-    if not BoneFarmEnabled or not BoneBatBring then return end
+local function BringSharedEnemies()
+    local isAnyMobFarmActive=(MobEnabled or BoneFarmEnabled or (CakePrinceFarmEnabled and GetCakePrinceBoss()==nil))
+    if not isAnyMobFarmActive or not SharedBatBring then return end
+
     local enemiesFolder=Workspace:FindFirstChild("Enemies")
     if not enemiesFolder then return end
 
@@ -1183,8 +1260,11 @@ local function BringBoneEnemies()
 
     local aliveMobs=GetAliveEnemiesList(enemiesFolder)
     local onlyOneMob=(#aliveMobs==1)
-    local mons=UpdateBoneMons()
+    local mons=UpdateSharedMons()
     if #mons==0 and not onlyOneMob then return end
+
+    local bringRange=GetCurrentBringRange()
+    local aboveHeight=GetCurrentFarmAboveHeight()
 
     pcall(function()
         if sethiddenproperty then
@@ -1213,13 +1293,13 @@ local function BringBoneEnemies()
             local lastHum=lastMob:FindFirstChildOfClass("Humanoid")
             local lastRoot=lastMob:FindFirstChild("HumanoidRootPart")
             if lastHum and lastRoot and lastHum.Health>0 then
-                local lastPos=myRoot.Position-Vector3.new(0,BONE_ABOVE_MOB_HEIGHT,0)
+                local lastPos=myRoot.Position-Vector3.new(0,aboveHeight,0)
                 local dist=(lastRoot.Position-lastPos).Magnitude
                 DisableMobCollision(lastMob)
                 lastHum.WalkSpeed=0
                 lastHum.JumpPower=0
                 if HasNetworkOwnership(lastRoot) then
-                    local alpha=math.min((BONE_TOC_DO_BRING*(1/20))/math.max(dist,0.001),1)
+                    local alpha=math.min((SHARED_TOC_DO_BRING*(1/20))/math.max(dist,0.001),1)
                     lastRoot.CFrame=lastRoot.CFrame:Lerp(CFrame.new(lastPos),alpha)
                 end
             end
@@ -1251,8 +1331,8 @@ local function BringBoneEnemies()
                             closestTarget=t
                         end
                     end
-                    if closestTarget and closestDist<=BONE_PHAM_VI_BRING then
-                        if BONE_GOM_TAT_CA_QUAI or enemy.Name==closestTarget.Enemy.Name then
+                    if closestTarget and closestDist<=bringRange then
+                        if SHARED_GOM_TAT_CA_QUAI or enemy.Name==closestTarget.Enemy.Name then
                             table.insert(groups[closestTarget.Index],{Enemy=enemy,Humanoid=hum,Root=root})
                         end
                     end
@@ -1271,7 +1351,7 @@ local function BringBoneEnemies()
                         hum.WalkSpeed=0
                         hum.JumpPower=0
                         if HasNetworkOwnership(root) then
-                            local alpha=math.min((BONE_TOC_DO_BRING*(1/20))/math.max(dist,0.001),1)
+                            local alpha=math.min((SHARED_TOC_DO_BRING*(1/20))/math.max(dist,0.001),1)
                             root.CFrame=root.CFrame:Lerp(CFrame.new(target.Position),alpha)
                         end
                     end
@@ -1284,12 +1364,30 @@ local function BringBoneEnemies()
     end)
 end
 
--- Loop quản lý mục tiêu Farm Bone (bay bằng StepFlyToCFrame trong Heartbeat)
+task.spawn(function()
+    local commF=ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+    while task.wait(2) do
+        if CakePrinceFarmEnabled and AutoSpawnCakePrince then
+            pcall(function()
+                local map=Workspace:FindFirstChild("Map")
+                local cakeLoaf=map and map:FindFirstChild("CakeLoaf")
+                local bigMirror=cakeLoaf and cakeLoaf:FindFirstChild("BigMirror")
+                if not bigMirror then return end
+                if HasCakePrinceInEnemies() then return end
+                if bigMirror.Other and bigMirror.Other.Transparency==0 then return end
+                commF:InvokeServer("CakePrinceSpawner",true)
+            end)
+        end
+    end
+end)
+
 task.spawn(function()
     local commF=ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
     while task.wait(0.15) do
-        if not BoneFarmEnabled or TempleFlyConnection then
-            BoneBatBring=false
+        if not BoneFarmEnabled or TempleFlyConnection or MobEnabled or CakePrinceFarmEnabled then
+            if not MobEnabled and not CakePrinceFarmEnabled then
+                SharedBatBring=false
+            end
             BoneActiveTargetCF=nil
             continue
         end
@@ -1297,15 +1395,14 @@ task.spawn(function()
         local root=GetRoot()
         local hum=LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
         if not root or not hum or hum.Health<=0 then
-            BoneBatBring=false
+            SharedBatBring=false
             BoneActiveTargetCF=nil
             continue
         end
 
-        if BoneAutoQuestEnabled and not HasBoneQuestUI() then
-            BoneLockedMobName=nil
-            BoneCurrentMons={}
-            BoneBatBring=false
+        if BoneAutoQuestEnabled and not HasQuestUI() then
+            ResetSharedMobLock()
+            SharedBatBring=false
             BoneActiveTargetCF=BONE_QUEST_NPC_CF
 
             if (root.Position-BONE_QUEST_NPC_CF.Position).Magnitude<=4 and (tick()-BoneLastQuestTime>=1.5) then
@@ -1319,12 +1416,12 @@ task.spawn(function()
             continue
         end
 
-        if BoneLockedMobName then
-            local sameNameMobs=GetAliveBoneMobsByName(BoneLockedMobName)
+        local aboveHeight=GetCurrentFarmAboveHeight()
+        if SharedLockedMobName then
+            local sameNameMobs=GetAliveMobsByName(SharedLockedMobName)
             if #sameNameMobs==0 then
-                BoneLockedMobName=nil
-                BoneCurrentMons={}
-                BoneBatBring=false
+                ResetSharedMobLock()
+                SharedBatBring=false
                 BoneActiveTargetCF=nil
             else
                 local nearestSame=nil
@@ -1341,47 +1438,245 @@ task.spawn(function()
                 end
 
                 if nearestSame and nearestSame:FindFirstChild("HumanoidRootPart") then
-                    local mobCF=nearestSame.HumanoidRootPart.CFrame*CFrame.new(0,BONE_ABOVE_MOB_HEIGHT,0)
+                    local mobCF=nearestSame.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
                     BoneActiveTargetCF=mobCF
-                    if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasBoneQuestUI()) then
-                        BoneBatBring=true
+                    if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
+                        SharedBatBring=true
                     end
                 end
                 continue
             end
         end
 
-        local mob,mobName=FindNearestBoneMobFromList()
+        local mob,mobName=FindNearestMobFromList(BoneTargetMobs)
         if mob and mobName and mob:FindFirstChild("HumanoidRootPart") then
-            BoneLockedMobName=mobName
-            BoneCurrentMons={mob}
-            local mobCF=mob.HumanoidRootPart.CFrame*CFrame.new(0,BONE_ABOVE_MOB_HEIGHT,0)
+            SharedLockedMobName=mobName
+            SharedCurrentMons={mob}
+            local mobCF=mob.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
             BoneActiveTargetCF=mobCF
-            if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasBoneQuestUI()) then
-                BoneBatBring=true
+            if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
+                SharedBatBring=true
             end
         else
-            BoneBatBring=false
+            SharedBatBring=false
             BoneActiveTargetCF=BONE_FALLBACK_CF
         end
     end
 end)
 
--- Loop Bring quái Bone
 task.spawn(function()
-    while task.wait(1/20) do
-        if BoneFarmEnabled and BoneBatBring and not TempleFlyConnection then
-            BringBoneEnemies()
-        elseif not BoneFarmEnabled then
-            BoneBatBring=false
-            BoneLockedMobName=nil
-            BoneCurrentMons={}
-            BoneActiveTargetCF=nil
+    local commF=ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+    while task.wait(0.15) do
+        if not CakePrinceFarmEnabled or TempleFlyConnection or MobEnabled or BoneFarmEnabled then
+            if not MobEnabled and not BoneFarmEnabled then
+                SharedBatBring=false
+            end
+            CakeActiveTargetCF=nil
+            continue
+        end
+
+        local root=GetRoot()
+        local hum=LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if not root or not hum or hum.Health<=0 then
+            SharedBatBring=false
+            CakeActiveTargetCF=nil
+            continue
+        end
+
+        local aboveHeight=GetCurrentFarmAboveHeight()
+        local boss=GetCakePrinceBoss()
+        if boss then
+            SharedBatBring=false
+            ResetSharedMobLock()
+
+            if (root.Position-CAKE_ANCHOR_CF.Position).Magnitude>18 then
+                CakeActiveTargetCF=CAKE_ANCHOR_CF
+            else
+                local bossHRP=boss:FindFirstChild("HumanoidRootPart")
+                if bossHRP then
+                    CakeActiveTargetCF=bossHRP.CFrame*CFrame.new(0,aboveHeight,0)
+                end
+            end
+            continue
+        end
+
+        if BoneAutoQuestEnabled and not HasQuestUI() then
+            ResetSharedMobLock()
+            SharedBatBring=false
+            CakeActiveTargetCF=CAKE_QUEST_NPC_CF
+
+            if (root.Position-CAKE_QUEST_NPC_CF.Position).Magnitude<=4 and (tick()-CakeLastQuestTime>=1.5) then
+                CakeLastQuestTime=tick()
+                local chosen=CakeQuestData[math.random(1,#CakeQuestData)]
+                pcall(function()
+                    commF:InvokeServer(unpack(chosen))
+                end)
+                task.wait(0.35)
+            end
+            continue
+        end
+
+        if SharedLockedMobName then
+            local sameNameMobs=GetAliveMobsByName(SharedLockedMobName)
+            if #sameNameMobs==0 then
+                ResetSharedMobLock()
+                SharedBatBring=false
+                CakeActiveTargetCF=nil
+            else
+                local nearestSame=nil
+                local minDist=math.huge
+                for _,mob in ipairs(sameNameMobs) do
+                    local hrp=mob:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        local d=(hrp.Position-root.Position).Magnitude
+                        if d<minDist then
+                            minDist=d
+                            nearestSame=mob
+                        end
+                    end
+                end
+
+                if nearestSame and nearestSame:FindFirstChild("HumanoidRootPart") then
+                    local mobCF=nearestSame.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
+                    BoneActiveTargetCF=mobCF
+                    if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
+                        SharedBatBring=true
+                    end
+                end
+                continue
+            end
+        end
+
+        local mob,mobName=FindNearestMobFromList(BoneTargetMobs)
+        if mob and mobName and mob:FindFirstChild("HumanoidRootPart") then
+            SharedLockedMobName=mobName
+            SharedCurrentMons={mob}
+            local mobCF=mob.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
+            BoneActiveTargetCF=mobCF
+            if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
+                SharedBatBring=true
+            end
+        else
+            SharedBatBring=false
+            BoneActiveTargetCF=BONE_FALLBACK_CF
         end
     end
 end)
 
--- Loop Heartbeat điều khiển bay tổng hợp
+task.spawn(function()
+    local commF=ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+    while task.wait(0.15) do
+        if not CakePrinceFarmEnabled or TempleFlyConnection or MobEnabled or BoneFarmEnabled then
+            if not MobEnabled and not BoneFarmEnabled then
+                SharedBatBring=false
+            end
+            CakeActiveTargetCF=nil
+            continue
+        end
+
+        local root=GetRoot()
+        local hum=LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if not root or not hum or hum.Health<=0 then
+            SharedBatBring=false
+            CakeActiveTargetCF=nil
+            continue
+        end
+
+        local aboveHeight=GetCurrentFarmAboveHeight()
+        local boss=GetCakePrinceBoss()
+        if boss then
+            SharedBatBring=false
+            ResetSharedMobLock()
+
+            if (root.Position-CAKE_ANCHOR_CF.Position).Magnitude>18 then
+                CakeActiveTargetCF=CAKE_ANCHOR_CF
+            else
+                local bossHRP=boss:FindFirstChild("HumanoidRootPart")
+                if bossHRP then
+                    CakeActiveTargetCF=bossHRP.CFrame*CFrame.new(0,aboveHeight,0)
+                end
+            end
+            continue
+        end
+
+        if BoneAutoQuestEnabled and not HasQuestUI() then
+            ResetSharedMobLock()
+            SharedBatBring=false
+            CakeActiveTargetCF=CAKE_QUEST_NPC_CF
+
+            if (root.Position-CAKE_QUEST_NPC_CF.Position).Magnitude<=4 and (tick()-CakeLastQuestTime>=1.5) then
+                CakeLastQuestTime=tick()
+                local chosen=CakeQuestData[math.random(1,#CakeQuestData)]
+                pcall(function()
+                    commF:InvokeServer(unpack(chosen))
+                end)
+                task.wait(0.35)
+            end
+            continue
+        end
+
+        if SharedLockedMobName then
+            local sameNameMobs=GetAliveMobsByName(SharedLockedMobName)
+            if #sameNameMobs==0 then
+                ResetSharedMobLock()
+                SharedBatBring=false
+                CakeActiveTargetCF=nil
+            else
+                local nearestSame=nil
+                local minDist=math.huge
+                for _,mob in ipairs(sameNameMobs) do
+                    local hrp=mob:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        local d=(hrp.Position-root.Position).Magnitude
+                        if d<minDist then
+                            minDist=d
+                            nearestSame=mob
+                        end
+                    end
+                end
+
+                if nearestSame and nearestSame:FindFirstChild("HumanoidRootPart") then
+                    local mobCF=nearestSame.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
+                    CakeActiveTargetCF=mobCF
+                    if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
+                        SharedBatBring=true
+                    end
+                end
+                continue
+            end
+        end
+
+        local mob,mobName=FindNearestMobFromList(CakeTargetMobs)
+        if mob and mobName and mob:FindFirstChild("HumanoidRootPart") then
+            SharedLockedMobName=mobName
+            SharedCurrentMons={mob}
+            local mobCF=mob.HumanoidRootPart.CFrame*CFrame.new(0,aboveHeight,0)
+            CakeActiveTargetCF=mobCF
+            if (root.Position-mobCF.Position).Magnitude<=6 and (not BoneAutoQuestEnabled or HasQuestUI()) then
+                SharedBatBring=true
+            end
+        else
+            SharedBatBring=false
+            CakeActiveTargetCF=CAKE_FALLBACK_CF
+        end
+    end
+end)
+
+-- ===================================================
+-- ĐOẠN 2B-2: LOOP BRING CHUNG & LOOP HEARTBEAT ĐIỀU KHIỂN BAY
+-- ===================================================
+task.spawn(function()
+    while task.wait(1/20) do
+        local anyMobFarm=(MobEnabled or BoneFarmEnabled or (CakePrinceFarmEnabled and GetCakePrinceBoss()==nil))
+        if anyMobFarm and SharedBatBring and not TempleFlyConnection then
+            BringSharedEnemies()
+        elseif not anyMobFarm then
+            SharedBatBring=false
+            ResetSharedMobLock()
+        end
+    end
+end)
+
 RunService.Heartbeat:Connect(function(DeltaTime)
     if TempleFlyConnection then return end
 
@@ -1416,16 +1711,29 @@ RunService.Heartbeat:Connect(function(DeltaTime)
 
     elseif MobEnabled then
         if not TargetMob or not TargetMob.Parent or not IsBloxFruitsMob(TargetMob) then TargetMob=FindNearestMob() end
-        if not TargetMob then CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return end
+        if not TargetMob then
+            SharedBatBring=false
+            CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
+        end
 
         local MobRoot=TargetMob:FindFirstChild("HumanoidRootPart") or TargetMob.PrimaryPart
-        if not MobRoot then CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return end
+        if not MobRoot then
+            SharedBatBring=false
+            CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
+        end
 
         EnableAntiGravity(MyRoot)
         EnableNoclip()
         UpdateTargetBeam(TargetMob)
 
         local TargetCFrame=MobRoot.CFrame*CFrame.new(_G.DOXATP,_G.DOCAO_MOB,0)
+        if (MyRoot.Position-TargetCFrame.Position).Magnitude<=8 then
+            if SharedCurrentMons[1]~=TargetMob then
+                SharedCurrentMons={TargetMob}
+            end
+            SharedBatBring=true
+        end
+
         StepFlyToCFrame(MyRoot,TargetCFrame,DeltaTime)
 
     elseif BoneFarmEnabled then
@@ -1438,6 +1746,17 @@ RunService.Heartbeat:Connect(function(DeltaTime)
         RemoveTargetBeam()
 
         StepFlyToCFrame(MyRoot,BoneActiveTargetCF,DeltaTime)
+
+    elseif CakePrinceFarmEnabled then
+        if not CakeActiveTargetCF then
+            CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
+        end
+
+        EnableAntiGravity(MyRoot)
+        EnableNoclip()
+        RemoveTargetBeam()
+
+        StepFlyToCFrame(MyRoot,CakeActiveTargetCF,DeltaTime)
 
     elseif ChestEnabled then
         if not TargetChest or not TargetChest.Parent or IgnoredChests[TargetChest] or TargetChest:GetAttribute("IsDisabled") then
@@ -1677,7 +1996,22 @@ local function EquipSelectedWeaponIfNeeded()
     end
 end
 
--- Loop tự cập nhật _G.SelectWeapon theo _G.ChooseWP & tự cầm lên khi bật Bay tới quái / Farm bone
+local function EquipSelectedWeaponIfNeeded()
+    if enabled then return end
+    if not (MobEnabled or BoneFarmEnabled or CakePrinceFarmEnabled) then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health <= 0 then return end
+
+    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
+    if desiredTool and desiredTool.Parent ~= char then
+        pcall(function()
+            hum:EquipTool(desiredTool)
+        end)
+    end
+end
+
+-- Loop tự cập nhật _G.SelectWeapon theo _G.ChooseWP & tự cầm lên khi không bật Fast Attack V2
 task.spawn(function()
     while task.wait(0.5) do
         pcall(function()
@@ -1691,7 +2025,7 @@ task.spawn(function()
                 end
             end
 
-            if MobEnabled or BoneFarmEnabled then
+            if not enabled and (MobEnabled or BoneFarmEnabled or CakePrinceFarmEnabled) then
                 EquipSelectedWeaponIfNeeded()
             end
         end)
@@ -2050,7 +2384,7 @@ RightList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
     RightScroll.CanvasSize = UDim2.new(0, 0, 0, RightList.AbsoluteContentSize.Y + 10)
 end)
 
---// CỘT TRÁI: DROPDOWN MŨI TÊN (4 WEAPON XẾP DỌC + VŨ KHÍ FAST ATTACK V2)
+--// CỘT TRÁI: DROPDOWN MŨI TÊN (4 WEAPON XẾP DỌC + VŨ KHÍ FAST ATTACK V2) + TOGGLE FARM
 local DropdownSection = Instance.new("Frame", LeftScroll)
 DropdownSection.Name = "WeaponDropdownSection"
 DropdownSection.LayoutOrder = 1
@@ -2096,7 +2430,6 @@ ddArrow.TextSize = 11
 ddArrow.TextColor3 = TEXT_COLOR
 ddArrow.ZIndex = 110
 
--- Chiều cao phần thân dropdown: 15 (label) + 92 (4 nút dọc) + 15 (label FA V2) + 20 (nút FA V2) + khoảng cách = 166
 local DropdownBody = Instance.new("Frame", DropdownSection)
 DropdownBody.Name = "DropdownBody"
 DropdownBody.Size = UDim2.new(1, -10, 0, 166)
@@ -2223,7 +2556,7 @@ DropdownHeaderBtn.MouseButton1Click:Connect(function()
     }):Play()
 end)
 
-CreateToggleIn(LeftScroll, "Farm quái gần", MenuConfig.MobEnabled, function(Value)
+CreateToggleIn(LeftScroll, "Bay tới quái", MenuConfig.MobEnabled, function(Value)
     MobEnabled = Value
     TargetMob = nil
     MenuConfig.MobEnabled = Value
@@ -2233,29 +2566,48 @@ end, nil, 2)
 
 CreateToggleIn(LeftScroll, "Farm bone", BoneFarmEnabled, function(Value)
     BoneFarmEnabled = Value
-    BoneBatBring = false
-    BoneLockedMobName = nil
-    BoneCurrentMons = {}
+    SharedBatBring = false
+    ResetSharedMobLock()
     BoneActiveTargetCF = nil
     MenuConfig.BoneFarmEnabled = Value
     SaveMenuConfig()
     if Value then EquipSelectedWeaponIfNeeded() end
 end, nil, 3)
 
-CreateToggleIn(LeftScroll, "Nhận quest Bone", BoneAutoQuestEnabled, function(Value)
+CreateToggleIn(LeftScroll, "Farm Cake Prince", CakePrinceFarmEnabled, function(Value)
+    CakePrinceFarmEnabled = Value
+    SharedBatBring = false
+    ResetSharedMobLock()
+    CakeActiveTargetCF = nil
+    MenuConfig.CakePrinceFarmEnabled = Value
+    SaveMenuConfig()
+    if Value then EquipSelectedWeaponIfNeeded() end
+end, nil, 4)
+
+CreateToggleIn(LeftScroll, "Nhận quest", BoneAutoQuestEnabled, function(Value)
     BoneAutoQuestEnabled = Value
     MenuConfig.BoneAutoQuestEnabled = Value
     SaveMenuConfig()
-end, nil, 4)
+end, "Nhận nhiệm vụ Bone/Cake", 5)
 
 local ChestDivider = Instance.new("Frame", LeftScroll)
 ChestDivider.Name = "ChestDivider"
-ChestDivider.LayoutOrder = 5
-ChestDivider.Size = UDim2.new(0.88, 0, 0, 1)
-ChestDivider.BackgroundColor3 = CARD_STROKE
-ChestDivider.BackgroundTransparency = 0.45
+ChestDivider.LayoutOrder = 6
+ChestDivider.Size = UDim2.new(0.92, 0, 0, 3)
+ChestDivider.BackgroundColor3 = BLUE
+ChestDivider.BackgroundTransparency = 0
 ChestDivider.BorderSizePixel = 0
 ChestDivider.ZIndex = 108
+Instance.new("UICorner", ChestDivider).CornerRadius = UDim.new(1, 0)
+
+local chestDividerGrad = Instance.new("UIGradient", ChestDivider)
+chestDividerGrad.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0.0, 1.0),
+	NumberSequenceKeypoint.new(0.2, 0.55),
+	NumberSequenceKeypoint.new(0.5, 0.0),
+	NumberSequenceKeypoint.new(0.8, 0.55),
+	NumberSequenceKeypoint.new(1.0, 1.0),
+})
 
 CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Value)
     ChestEnabled = Value
@@ -2264,7 +2616,7 @@ CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Val
     TouchTimer = 0
     MenuConfig.ChestEnabled = Value
     SaveMenuConfig()
-end, nil, 6)
+end, nil, 7)
 
 
 --// CỘT PHẢI: CHẾ ĐỘ BAY, TỐC ĐỘ BAY, ĐỘ CAO FARM, KHOẢNG CÁCH BRING, TỐC ĐỘ THUYỀN, FAST ATTACK V1/V2/FRUIT
