@@ -1615,9 +1615,9 @@ local CARD_BG = Color3.fromRGB(25, 35, 50)
 local CARD_STROKE = Color3.fromRGB(0, 120, 200)
 local TEXT_COLOR = Color3.fromRGB(100, 200, 255)
 
--- Chỉnh MainMenu thành hình chữ nhật ngang & ZIndex cao tránh bị GUI khác đè
-MainMenuOpenSize = UDim2.new(0, 360, 0, 285)
-MainMenuClosedSize = UDim2.new(0, 260, 0, 200)
+-- Chỉnh MainMenu rộng 410x285 & ZIndex cao tránh bị GUI khác đè
+MainMenuOpenSize = UDim2.new(0, 410, 0, 285)
+MainMenuClosedSize = UDim2.new(0, 280, 0, 200)
 MainMenu.ZIndex = 100
 Title.ZIndex = 102
 
@@ -2003,9 +2003,10 @@ end
 -- ===================================================
 local FarmingPage = TabPages.Farming
 
+--// HAI CỘT SCROLL TRÁI & PHẢI + ĐƯỜNG PHÂN CÁCH MẢNH Ở GIỮA
 local LeftScroll = Instance.new("ScrollingFrame", FarmingPage)
 LeftScroll.Name = "LeftScroll"
-LeftScroll.Size = UDim2.new(0.5, -3, 1, 0)
+LeftScroll.Size = UDim2.new(0.5, -9, 1, 0)
 LeftScroll.Position = UDim2.new(0, 0, 0, 0)
 LeftScroll.BackgroundTransparency = 1
 LeftScroll.BorderSizePixel = 0
@@ -2021,10 +2022,20 @@ LeftList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
     LeftScroll.CanvasSize = UDim2.new(0, 0, 0, LeftList.AbsoluteContentSize.Y + 10)
 end)
 
+local ColumnDivider = Instance.new("Frame", FarmingPage)
+ColumnDivider.Name = "ColumnDivider"
+ColumnDivider.Size = UDim2.new(0, 1, 1, -8)
+ColumnDivider.Position = UDim2.new(0.5, 0, 0, 4)
+ColumnDivider.AnchorPoint = Vector2.new(0.5, 0)
+ColumnDivider.BackgroundColor3 = CARD_STROKE
+ColumnDivider.BackgroundTransparency = 0.45
+ColumnDivider.BorderSizePixel = 0
+ColumnDivider.ZIndex = 108
+
 local RightScroll = Instance.new("ScrollingFrame", FarmingPage)
 RightScroll.Name = "RightScroll"
-RightScroll.Size = UDim2.new(0.5, -3, 1, 0)
-RightScroll.Position = UDim2.new(0.5, 3, 0, 0)
+RightScroll.Size = UDim2.new(0.5, -9, 1, 0)
+RightScroll.Position = UDim2.new(0.5, 9, 0, 0)
 RightScroll.BackgroundTransparency = 1
 RightScroll.BorderSizePixel = 0
 RightScroll.ScrollBarThickness = 2
@@ -2039,7 +2050,7 @@ RightList:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
     RightScroll.CanvasSize = UDim2.new(0, 0, 0, RightList.AbsoluteContentSize.Y + 10)
 end)
 
---// CỘT TRÁI: DROPDOWN MŨI TÊN (4 WEAPON + VŨ KHÍ FAST ATTACK V2) + TOGGLE FARM
+--// CỘT TRÁI: DROPDOWN MŨI TÊN (4 WEAPON XẾP DỌC + VŨ KHÍ FAST ATTACK V2)
 local DropdownSection = Instance.new("Frame", LeftScroll)
 DropdownSection.Name = "WeaponDropdownSection"
 DropdownSection.LayoutOrder = 1
@@ -2085,14 +2096,15 @@ ddArrow.TextSize = 11
 ddArrow.TextColor3 = TEXT_COLOR
 ddArrow.ZIndex = 110
 
+-- Chiều cao phần thân dropdown: 15 (label) + 92 (4 nút dọc) + 15 (label FA V2) + 20 (nút FA V2) + khoảng cách = 166
 local DropdownBody = Instance.new("Frame", DropdownSection)
 DropdownBody.Name = "DropdownBody"
-DropdownBody.Size = UDim2.new(1, -10, 0, 110)
+DropdownBody.Size = UDim2.new(1, -10, 0, 166)
 DropdownBody.Position = UDim2.new(0, 5, 0, 34)
 DropdownBody.BackgroundTransparency = 1
 DropdownBody.ZIndex = 109
 
--- 1) Chọn 4 Weapon
+-- 1) Chọn 4 Weapon xếp dọc từ trên xuống
 local wpLabel = Instance.new("TextLabel", DropdownBody)
 wpLabel.Size = UDim2.new(1, 0, 0, 15)
 wpLabel.Position = UDim2.new(0, 0, 0, 0)
@@ -2104,16 +2116,16 @@ wpLabel.TextColor3 = TEXT_COLOR
 wpLabel.TextXAlignment = Enum.TextXAlignment.Left
 wpLabel.ZIndex = 110
 
-local wpGrid = Instance.new("Frame", DropdownBody)
-wpGrid.Size = UDim2.new(1, 0, 0, 44)
-wpGrid.Position = UDim2.new(0, 0, 0, 16)
-wpGrid.BackgroundTransparency = 1
-wpGrid.ZIndex = 110
+local wpStack = Instance.new("Frame", DropdownBody)
+wpStack.Size = UDim2.new(1, 0, 0, 92)
+wpStack.Position = UDim2.new(0, 0, 0, 16)
+wpStack.BackgroundTransparency = 1
+wpStack.ZIndex = 110
 
-local wpLayout = Instance.new("UIGridLayout", wpGrid)
-wpLayout.CellSize = UDim2.new(0.5, -2, 0, 20)
-wpLayout.CellPadding = UDim2.new(0, 4, 0, 4)
+local wpLayout = Instance.new("UIListLayout", wpStack)
+wpLayout.FillDirection = Enum.FillDirection.Vertical
 wpLayout.SortOrder = Enum.SortOrder.LayoutOrder
+wpLayout.Padding = UDim.new(0, 3)
 
 local WeaponValues = { "Melee", "Sword", "Blox Fruit", "Gun" }
 local wpButtons = {}
@@ -2132,8 +2144,9 @@ local function RefreshChooseWP()
 end
 
 for i, wpName in ipairs(WeaponValues) do
-    local b = Instance.new("TextButton", wpGrid)
+    local b = Instance.new("TextButton", wpStack)
     b.LayoutOrder = i
+    b.Size = UDim2.new(1, 0, 0, 20)
     b.Text = wpName
     b.Font = Enum.Font.Cartoon
     b.TextSize = 10
@@ -2152,7 +2165,7 @@ RefreshChooseWP()
 -- 2) Chọn Vũ khí Fast Attack cho V2 (Melee / Sword)
 local faLabel = Instance.new("TextLabel", DropdownBody)
 faLabel.Size = UDim2.new(1, 0, 0, 15)
-faLabel.Position = UDim2.new(0, 0, 0, 65)
+faLabel.Position = UDim2.new(0, 0, 0, 114)
 faLabel.BackgroundTransparency = 1
 faLabel.Text = "Vũ khí Fast Attack V2"
 faLabel.Font = Enum.Font.Cartoon
@@ -2163,7 +2176,7 @@ faLabel.ZIndex = 110
 
 local faRow = Instance.new("Frame", DropdownBody)
 faRow.Size = UDim2.new(1, 0, 0, 20)
-faRow.Position = UDim2.new(0, 0, 0, 81)
+faRow.Position = UDim2.new(0, 0, 0, 130)
 faRow.BackgroundTransparency = 1
 faRow.ZIndex = 110
 
@@ -2204,13 +2217,13 @@ local isDropdownExpanded = false
 DropdownHeaderBtn.MouseButton1Click:Connect(function()
     isDropdownExpanded = not isDropdownExpanded
     ddArrow.Text = isDropdownExpanded and "▲" or "▼"
-    local targetHeight = isDropdownExpanded and 142 or 32
+    local targetHeight = isDropdownExpanded and 190 or 32
     TweenService:Create(DropdownSection, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
         Size = UDim2.new(0.96, 0, 0, targetHeight)
     }):Play()
 end)
 
-CreateToggleIn(LeftScroll, "Bay tới quái", MenuConfig.MobEnabled, function(Value)
+CreateToggleIn(LeftScroll, "Farm quái gần", MenuConfig.MobEnabled, function(Value)
     MobEnabled = Value
     TargetMob = nil
     MenuConfig.MobEnabled = Value
@@ -2235,6 +2248,15 @@ CreateToggleIn(LeftScroll, "Nhận quest Bone", BoneAutoQuestEnabled, function(V
     SaveMenuConfig()
 end, nil, 4)
 
+local ChestDivider = Instance.new("Frame", LeftScroll)
+ChestDivider.Name = "ChestDivider"
+ChestDivider.LayoutOrder = 5
+ChestDivider.Size = UDim2.new(0.88, 0, 0, 1)
+ChestDivider.BackgroundColor3 = CARD_STROKE
+ChestDivider.BackgroundTransparency = 0.45
+ChestDivider.BorderSizePixel = 0
+ChestDivider.ZIndex = 108
+
 CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Value)
     ChestEnabled = Value
     if Value and GetCurrentBeli then LastBeli = GetCurrentBeli() end
@@ -2242,7 +2264,8 @@ CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Val
     TouchTimer = 0
     MenuConfig.ChestEnabled = Value
     SaveMenuConfig()
-end, nil, 5)
+end, nil, 6)
+
 
 --// CỘT PHẢI: CHẾ ĐỘ BAY, TỐC ĐỘ BAY, ĐỘ CAO FARM, KHOẢNG CÁCH BRING, TỐC ĐỘ THUYỀN, FAST ATTACK V1/V2/FRUIT
 -- 1. Chọn chế độ bay
