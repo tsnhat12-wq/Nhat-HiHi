@@ -233,12 +233,38 @@ end
 
 ClearOldGUI()
 
+local function AttachGuiToHost(gui)
+    if typeof(gethui)=="function" then
+        local okHui,hui=pcall(gethui)
+        if okHui and hui then
+            local okParent=pcall(function()
+                gui.Parent=hui
+            end)
+            if okParent and gui.Parent==hui then
+                return "hui"
+            end
+        end
+    end
+
+    local okCore=pcall(function()
+        gui.Parent=CoreGui
+    end)
+    if okCore and gui.Parent==CoreGui then
+        return "CoreGui"
+    end
+
+    local playerGui=LocalPlayer:WaitForChild("PlayerGui")
+    gui.Parent=playerGui
+    return "PlayerGui"
+end
+
 local SeaGui=Instance.new("ScreenGui")
 SeaGui.Name="SeaMenu_Gui"
 SeaGui.ResetOnSpawn=false
 SeaGui.IgnoreGuiInset=true
 SeaGui.DisplayOrder=2147483647
-SeaGui.Parent=LocalPlayer:WaitForChild("PlayerGui")
+
+local GuiHostType=AttachGuiToHost(SeaGui)
 
 -- ===================================================
 -- ĐOẠN 1B: ESP NHIỀU TRÁI, ĐẢO SỰ KIỆN, PLAYER & VÒNG LẶP MÔI TRƯỜNG
