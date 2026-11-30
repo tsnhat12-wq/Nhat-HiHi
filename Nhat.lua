@@ -1278,7 +1278,6 @@ local function IsBloxFruitsMob(Model)
     return true
 end
 
-
 local function FindNearestMob()
     local MyRoot=GetRoot()
     if not MyRoot then return nil end
@@ -2272,22 +2271,6 @@ local function FindWeaponToolInBackpack(weaponName, weaponType)
     return nil
 end
 
--- Thay thế đoạn EquipSelectedWeaponIfNeeded cũ bằng duy nhất hàm này:
-local function EquipSelectedWeaponIfNeeded()
-    if enabled then return end
-    if not (MobEnabled or BoneFarmEnabled or CakePrinceFarmEnabled) then return end
-    local char = LocalPlayer.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum or hum.Health <= 0 then return end
-
-    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
-    if desiredTool and desiredTool.Parent ~= char then
-        pcall(function()
-            hum:EquipTool(desiredTool)
-        end)
-    end
-end
-
 local function EquipSelectedWeaponIfNeeded()
     if enabled then return end
     if not (MobEnabled or BoneFarmEnabled or CakePrinceFarmEnabled) then return end
@@ -2982,10 +2965,9 @@ CreateSliderIn(RightScroll, "Độ cao farm", 0, 100, _G.DOCAO_MOB, function(Val
     SaveMenuConfig()
 end, 3)
 
-
 -- 4. Khoảng cách bring (dưới Độ cao farm)
 _G.BRING_DISTANCE = math.clamp(tonumber(MenuConfig.BringDistance) or 250, 100, 1000)
-CreateSliderIn(RightScroll, "Bán Kính Gom Quái", 100, 1000, _G.BRING_DISTANCE, function(Value)
+CreateSliderIn(RightScroll, "Khoảng cách bring", 100, 1000, _G.BRING_DISTANCE, function(Value)
     _G.BRING_DISTANCE = Value
     MenuConfig.BringDistance = Value
     SaveMenuConfig()
