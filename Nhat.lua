@@ -43,6 +43,13 @@ local DefaultConfig={
     EspEventIslandEnabled=true,
     EspNpcEnabled=true,
     EspBoatEnabled=true,
+    EspPlayerEnabled=false,
+    EspGearEnabled=false,
+    EspFlowerEnabled=false,
+    EspLocationEnabled=false,
+    EspLegendSwordEnabled=false,
+    EspChestEnabled=false,
+    EspBerryEnabled=false,
     AutoRaceV4Enabled=false,
 }
 
@@ -83,6 +90,13 @@ local function LoadMenuConfig()
         EspEventIslandEnabled=DefaultConfig.EspEventIslandEnabled,
         EspNpcEnabled=DefaultConfig.EspNpcEnabled,
         EspBoatEnabled=DefaultConfig.EspBoatEnabled,
+        EspPlayerEnabled=DefaultConfig.EspPlayerEnabled,
+        EspGearEnabled=DefaultConfig.EspGearEnabled,
+        EspFlowerEnabled=DefaultConfig.EspFlowerEnabled,
+        EspLocationEnabled=DefaultConfig.EspLocationEnabled,
+        EspLegendSwordEnabled=DefaultConfig.EspLegendSwordEnabled,
+        EspChestEnabled=DefaultConfig.EspChestEnabled,
+        EspBerryEnabled=DefaultConfig.EspBerryEnabled,
         AutoRaceV4Enabled=DefaultConfig.AutoRaceV4Enabled,
     }
 
@@ -109,6 +123,13 @@ local function LoadMenuConfig()
         if typeof(tbl.EspEventIslandEnabled)=="boolean" then cfg.EspEventIslandEnabled=tbl.EspEventIslandEnabled end
         if typeof(tbl.EspNpcEnabled)=="boolean" then cfg.EspNpcEnabled=tbl.EspNpcEnabled end
         if typeof(tbl.EspBoatEnabled)=="boolean" then cfg.EspBoatEnabled=tbl.EspBoatEnabled end
+        if typeof(tbl.EspPlayerEnabled)=="boolean" then cfg.EspPlayerEnabled=tbl.EspPlayerEnabled end
+        if typeof(tbl.EspGearEnabled)=="boolean" then cfg.EspGearEnabled=tbl.EspGearEnabled end
+        if typeof(tbl.EspFlowerEnabled)=="boolean" then cfg.EspFlowerEnabled=tbl.EspFlowerEnabled end
+        if typeof(tbl.EspLocationEnabled)=="boolean" then cfg.EspLocationEnabled=tbl.EspLocationEnabled end
+        if typeof(tbl.EspLegendSwordEnabled)=="boolean" then cfg.EspLegendSwordEnabled=tbl.EspLegendSwordEnabled end
+        if typeof(tbl.EspChestEnabled)=="boolean" then cfg.EspChestEnabled=tbl.EspChestEnabled end
+        if typeof(tbl.EspBerryEnabled)=="boolean" then cfg.EspBerryEnabled=tbl.EspBerryEnabled end
         if typeof(tbl.AutoRaceV4Enabled)=="boolean" then cfg.AutoRaceV4Enabled=tbl.AutoRaceV4Enabled end
     end
 
@@ -128,6 +149,59 @@ local function LoadMenuConfig()
 end
 
 local MenuConfig=LoadMenuConfig()
+
+-- Đồng bộ biến trạng thái sau khi tải MenuConfig
+MenuConfig.Speed=math.clamp(tonumber(MenuConfig.Speed) or DefaultConfig.Speed,150,250)
+MenuConfig.HeightMob=math.clamp(tonumber(MenuConfig.HeightMob) or DefaultConfig.HeightMob,0,100)
+MenuConfig.BringDistance=math.clamp(tonumber(MenuConfig.BringDistance) or DefaultConfig.BringDistance,100,1000)
+MenuConfig.BoatSpeed=math.clamp(tonumber(MenuConfig.BoatSpeed) or DefaultConfig.BoatSpeed,100,500)
+MenuConfig.FastAttackTool=NormalizeFastAttackTool(MenuConfig.FastAttackTool)
+MenuConfig.FlyMode=NormalizeFlyMode(MenuConfig.FlyMode)
+
+_G.SPEED=MenuConfig.Speed
+_G.BOOST_SPEED=5000
+_G.BOOST_DISTANCE=100
+_G.DOCAO_MOB=MenuConfig.HeightMob
+_G.BRING_DISTANCE=MenuConfig.BringDistance
+_G.DOCAO_CHEST=0
+_G.DOCAO_FRUIT=1
+_G.DOXATP=0
+_G.BOAT_SPEED=MenuConfig.BoatSpeed
+
+local Speed=MenuConfig.Speed
+local HeightMob=MenuConfig.HeightMob
+local BringDistance=MenuConfig.BringDistance
+local BoatSpeed=MenuConfig.BoatSpeed
+local FlyMode=MenuConfig.FlyMode
+
+local MobEnabled=MenuConfig.MobEnabled and true or false
+local ChestEnabled=MenuConfig.ChestEnabled and true or false
+local FruitEnabled=MenuConfig.FruitEnabled and true or false
+local BoatEnabled=MenuConfig.BoatEnabled and true or false
+local FastAttackEnabled=MenuConfig.FastAttackEnabled and true or false
+local NormalFastAttackEnabled=MenuConfig.NormalFastAttackEnabled and true or false
+local FastAttackTool=MenuConfig.FastAttackTool
+local FruitAttackEnabled=MenuConfig.FruitAttackEnabled and true or false
+
+local DevilFruitESP=MenuConfig.EspFruitEnabled and true or false
+local EspEventIsland=MenuConfig.EspEventIslandEnabled and true or false
+local AdvancedFruitDealerESP=MenuConfig.EspNpcEnabled and true or false
+local EspBoatEnabled=(MenuConfig.EspBoatEnabled~=false)
+local ESPEnabled=MenuConfig.EspPlayerEnabled and true or false
+local ESPGear=MenuConfig.EspGearEnabled and true or false
+local FlowerESP=MenuConfig.EspFlowerEnabled and true or false
+local IslandESP=MenuConfig.EspLocationEnabled and true or false
+local LegenS=MenuConfig.EspLegendSwordEnabled and true or false
+local ChestESP=MenuConfig.EspChestEnabled and true or false
+local BerryEsp=MenuConfig.EspBerryEnabled and true or false
+
+local AutoRaceV4Enabled=MenuConfig.AutoRaceV4Enabled and true or false
+local BoneFarmEnabled=MenuConfig.BoneFarmEnabled and true or false
+local BoneAutoQuestEnabled=(MenuConfig.BoneAutoQuestEnabled~=false)
+local CakePrinceFarmEnabled=MenuConfig.CakePrinceFarmEnabled and true or false
+local AutoSpawnCakePrince=(MenuConfig.AutoSpawnCakePrince~=false)
+
+_G.BoatESP=EspBoatEnabled
 
 local function SaveMenuConfig()
     if typeof(_G.SeaMenuConfig)~="table" then
@@ -166,47 +240,20 @@ SeaGui.IgnoreGuiInset=true
 SeaGui.DisplayOrder=2147483647
 SeaGui.Parent=LocalPlayer:WaitForChild("PlayerGui")
 
-_G.SPEED=math.clamp(MenuConfig.Speed,150,250)
-_G.BOOST_SPEED=5000
-_G.BOOST_DISTANCE=100
-_G.DOCAO_MOB=math.clamp(MenuConfig.HeightMob,0,100)
-_G.BRING_DISTANCE=math.clamp(MenuConfig.BringDistance,100,1000)
-_G.DOCAO_CHEST=0
-_G.DOCAO_FRUIT=1
-_G.DOXATP=0
-_G.BOAT_SPEED=math.clamp(MenuConfig.BoatSpeed,100,500)
-
-MenuConfig.Speed=_G.SPEED
-MenuConfig.HeightMob=_G.DOCAO_MOB
-MenuConfig.BringDistance=_G.BRING_DISTANCE
-MenuConfig.BoatSpeed=_G.BOAT_SPEED
-MenuConfig.FastAttackTool=NormalizeFastAttackTool(MenuConfig.FastAttackTool)
-MenuConfig.FlyMode=NormalizeFlyMode(MenuConfig.FlyMode)
-
-local FlyMode=MenuConfig.FlyMode
-local MobEnabled=MenuConfig.MobEnabled
-local ChestEnabled=MenuConfig.ChestEnabled
-local FruitEnabled=MenuConfig.FruitEnabled
-local BoatEnabled=MenuConfig.BoatEnabled
-local DevilFruitESP=MenuConfig.EspFruitEnabled
-local EspEventIsland=MenuConfig.EspEventIslandEnabled
-local AdvancedFruitDealerESP=MenuConfig.EspNpcEnabled
-local EspBoatEnabled=(MenuConfig.EspBoatEnabled~=false)
-local AutoRaceV4Enabled=MenuConfig.AutoRaceV4Enabled and true or false
-local BoneFarmEnabled=MenuConfig.BoneFarmEnabled and true or false
-local BoneAutoQuestEnabled=(MenuConfig.BoneAutoQuestEnabled~=false)
-local CakePrinceFarmEnabled=MenuConfig.CakePrinceFarmEnabled and true or false
-local AutoSpawnCakePrince=(MenuConfig.AutoSpawnCakePrince~=false)
-
-_G.BoatESP=EspBoatEnabled
-
 -- ===================================================
--- ĐOẠN 1B: ESP NHIỀU TRÁI, ĐẢO SỰ KIỆN & VÒNG LẶP MÔI TRƯỜNG
+-- ĐOẠN 1B: ESP NHIỀU TRÁI, ĐẢO SỰ KIỆN, PLAYER & VÒNG LẶP MÔI TRƯỜNG
 -- ===================================================
 local cachedFruitHandles={}
 local cachedEventIslands={}
 local cachedMyBoatCore=nil
 local cachedAdvancedFruitDealer=nil
+local cachedGearParts={}
+local cachedFlowers={}
+local cachedLocations={}
+local cachedLegendDealer=nil
+local cachedChests={}
+local cachedBerries={}
+local cachedPlayers={}
 
 local EventIslandNames={
     ["Mirage Island"]=true,
@@ -215,9 +262,74 @@ local EventIslandNames={
     ["Frozen Dimension"]=true,
 }
 
+local ESPGearState=(ESPGear==true)
+local FlowerESPState=(FlowerESP==true)
+local IslandESPState=(IslandESP==true)
+local LegenSState=(LegenS==true)
+local ChestESPState=(ChestESP==true)
+local BerryEspState=(BerryEsp==true)
+local PlayerESPState=(ESPEnabled==true)
+
+ESPGear=ESPGearState
+FlowerESP=FlowerESPState
+IslandESP=IslandESPState
+LegenS=LegenSState
+ChestESP=ChestESPState
+BerryEsp=BerryEspState
+ESPEnabled=PlayerESPState
+
 local function GetRoot()
     local char=Player.Character
     return char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChild("Head"))
+end
+
+local function FormatMeters(distStuds)
+    return tostring(math.floor((tonumber(distStuds) or 0)/10)).." M"
+end
+
+local function EnsureBillboard(parentObj,billName,studsOffset,textColor,sizeUDim2,fontEnum,textSizeNum)
+    if not parentObj or not parentObj.Parent then return nil end
+    local bill=parentObj:FindFirstChild(billName)
+    if not bill then
+        bill=Instance.new("BillboardGui")
+        bill.Name=billName
+        bill.Size=sizeUDim2 or UDim2.new(0,200,0,50)
+        bill.StudsOffset=studsOffset or Vector3.new(0,3,0)
+        bill.Adornee=parentObj
+        bill.AlwaysOnTop=true
+        bill.MaxDistance=math.huge
+        bill.Parent=parentObj
+
+        local label=Instance.new("TextLabel")
+        label.Name="Text"
+        label.Size=UDim2.new(1,0,1,0)
+        label.BackgroundTransparency=1
+        label.TextSize=textSizeNum or 9
+        label.Font=fontEnum or Enum.Font.Code
+        label.TextWrapped=true
+        label.TextColor3=textColor or Color3.fromRGB(80,245,245)
+        label.TextStrokeTransparency=0
+        label.TextStrokeColor3=Color3.fromRGB(0,0,0)
+        label.Parent=bill
+    end
+    return bill:FindFirstChild("Text")
+end
+
+local function ClearPlayerBillboards()
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr~=LocalPlayer and plr.Character then
+            local head=plr.Character:FindFirstChild("Head")
+            local esp=head and head:FindFirstChild("PlayerInfoESP")
+            if esp then esp:Destroy() end
+        end
+    end
+end
+
+local function GetPlayerColor(targetPlayer)
+    if targetPlayer and targetPlayer.Team and targetPlayer.Team.TeamColor then
+        return targetPlayer.Team.TeamColor.Color
+    end
+    return Color3.fromRGB(255,255,255)
 end
 
 local function SetFruitESPEnabled(state)
@@ -260,6 +372,96 @@ local function SetNpcESPEnabled(state)
     end
 end
 
+local function SetGearESPEnabled(state)
+    ESPGearState=state and true or false
+    ESPGear=ESPGearState
+    if not ESPGearState then
+        table.clear(cachedGearParts)
+        local map=Workspace:FindFirstChild("Map")
+        local mystic=map and map:FindFirstChild("MysticIsland")
+        if mystic then
+            for _,v in ipairs(mystic:GetDescendants()) do
+                local esp=v:FindFirstChild("GearNameEsp")
+                if esp then esp:Destroy() end
+            end
+        end
+    end
+end
+
+local function SetFlowerESPEnabled(state)
+    FlowerESPState=state and true or false
+    FlowerESP=FlowerESPState
+    if not FlowerESPState then
+        table.clear(cachedFlowers)
+        for _,v in ipairs(Workspace:GetChildren()) do
+            if v.Name=="Flower1" or v.Name=="Flower2" then
+                local esp=v:FindFirstChild("FlowerNameEsp")
+                if esp then esp:Destroy() end
+            end
+        end
+    end
+end
+
+local function SetLocationESPEnabled(state)
+    IslandESPState=state and true or false
+    IslandESP=IslandESPState
+    if not IslandESPState then
+        table.clear(cachedLocations)
+        local worldOrigin=Workspace:FindFirstChild("_WorldOrigin")
+        local locationsFolder=worldOrigin and worldOrigin:FindFirstChild("Locations")
+        if locationsFolder then
+            for _,v in ipairs(locationsFolder:GetChildren()) do
+                local esp=v:FindFirstChild("LocationNameEsp")
+                if esp then esp:Destroy() end
+            end
+        end
+    end
+end
+
+local function SetLegendSwordESPEnabled(state)
+    LegenSState=state and true or false
+    LegenS=LegenSState
+    if not LegenSState then
+        cachedLegendDealer=nil
+        local oldLgd=Workspace:FindFirstChild("Lgd")
+        if oldLgd then oldLgd:Destroy() end
+    end
+end
+
+local function SetChestESPEnabled(state)
+    ChestESPState=state and true or false
+    ChestESP=ChestESPState
+    if not ChestESPState then
+        table.clear(cachedChests)
+        for _,chest in ipairs(CollectionService:GetTagged("_ChestTagged")) do
+            local att=chest:FindFirstChild("ChestEspAttachment")
+            if att then att:Destroy() end
+        end
+    end
+end
+
+local function SetBerryESPEnabled(state)
+    BerryEspState=state and true or false
+    BerryEsp=BerryEspState
+    if not BerryEspState then
+        table.clear(cachedBerries)
+        for _,v in ipairs(Workspace:GetChildren()) do
+            if v:IsA("Part") and v.Name:match("^BerryEspPart_") then
+                v:Destroy()
+            end
+        end
+    end
+end
+
+local function SetPlayerESPEnabled(state)
+    PlayerESPState=state and true or false
+    ESPEnabled=PlayerESPState
+    if not PlayerESPState then
+        table.clear(cachedPlayers)
+        ClearPlayerBillboards()
+    end
+end
+
 local function IsWorldFruitModel(obj)
     if not obj then return false end
     if Players:GetPlayerFromCharacter(obj) then return false end
@@ -275,6 +477,9 @@ local function IsWorldFruitModel(obj)
     return false
 end
 
+-- ===================================================
+-- VÒNG LẶP QUÉT CACHE ESP (CHẠY NỀN CHẬM, GIẢM LAG)
+-- ===================================================
 task.spawn(function()
     while task.wait(0.25) do
         if DevilFruitESP then
@@ -290,87 +495,268 @@ task.spawn(function()
         else
             table.clear(cachedFruitHandles)
         end
+
+        if EspEventIsland then
+            local list={}
+            local worldOrigin=Workspace:FindFirstChild("_WorldOrigin")
+            local locationsFolder=worldOrigin and worldOrigin:FindFirstChild("Locations")
+            if locationsFolder then
+                for _,v in ipairs(locationsFolder:GetChildren()) do
+                    pcall(function()
+                        if EventIslandNames[v.Name] then
+                            table.insert(list,v)
+                        end
+                    end)
+                end
+            end
+            cachedEventIslands=list
+        else
+            table.clear(cachedEventIslands)
+        end
+
+        if IslandESPState then
+            local list={}
+            local worldOrigin=Workspace:FindFirstChild("_WorldOrigin")
+            local locationsFolder=worldOrigin and worldOrigin:FindFirstChild("Locations")
+            if locationsFolder then
+                for _,v in ipairs(locationsFolder:GetChildren()) do
+                    if v.Name~="Sea" then
+                        table.insert(list,v)
+                    end
+                end
+            end
+            cachedLocations=list
+        else
+            table.clear(cachedLocations)
+        end
+
+        if FlowerESPState then
+            local list={}
+            for _,v in ipairs(Workspace:GetChildren()) do
+                if v.Name=="Flower1" or v.Name=="Flower2" then
+                    table.insert(list,v)
+                end
+            end
+            cachedFlowers=list
+        else
+            table.clear(cachedFlowers)
+        end
+
+        if ESPGearState then
+            local list={}
+            local map=Workspace:FindFirstChild("Map")
+            local mystic=map and map:FindFirstChild("MysticIsland")
+            if mystic then
+                for _,v in ipairs(mystic:GetDescendants()) do
+                    if v:IsA("BasePart") and v.Name=="Part" and v.Material==Enum.Material.Neon then
+                        table.insert(list,v)
+                    end
+                end
+            end
+            cachedGearParts=list
+        else
+            table.clear(cachedGearParts)
+        end
+
+        if ChestESPState then
+            local list={}
+            for _,chest in ipairs(CollectionService:GetTagged("_ChestTagged")) do
+                if chest and chest.Parent and not chest:GetAttribute("IsDisabled") then
+                    table.insert(list,chest)
+                end
+            end
+            cachedChests=list
+        else
+            table.clear(cachedChests)
+        end
+
+        if BerryEspState then
+            local list={}
+            for _,bush in ipairs(CollectionService:GetTagged("BerryBush")) do
+                if bush and bush.Parent then
+                    local bushPos=bush.Parent:GetPivot().Position
+                    for _,berryName in pairs(bush:GetAttributes()) do
+                        if berryName then
+                            table.insert(list,{
+                                Name=tostring(berryName),
+                                Position=bushPos,
+                                PartName="BerryEspPart_"..tostring(berryName).."_"..tostring(bushPos),
+                            })
+                        end
+                    end
+                end
+            end
+            cachedBerries=list
+        else
+            table.clear(cachedBerries)
+        end
+
+        if PlayerESPState then
+            local list={}
+            for _,plr in ipairs(Players:GetPlayers()) do
+                if plr~=LocalPlayer and plr.Character then
+                    local head=plr.Character:FindFirstChild("Head")
+                    local hum=plr.Character:FindFirstChildOfClass("Humanoid")
+                    local root=plr.Character:FindFirstChild("HumanoidRootPart")
+                    if head and hum and hum.Health>0 and root then
+                        table.insert(list,{
+                            Player=plr,
+                            Head=head,
+                            Humanoid=hum,
+                            Root=root,
+                        })
+                    end
+                else
+                    if plr~=LocalPlayer and plr.Character then
+                        local head=plr.Character:FindFirstChild("Head")
+                        local esp=head and head:FindFirstChild("PlayerInfoESP")
+                        if esp then esp:Destroy() end
+                    end
+                end
+            end
+            cachedPlayers=list
+        else
+            table.clear(cachedPlayers)
+        end
     end
 end)
 
 task.spawn(function()
+    while task.wait(0.2) do
+        if AdvancedFruitDealerESP then
+            local foundDealer=nil
+            local npcs=ReplicatedStorage:FindFirstChild("NPCs")
+            if npcs then
+                for _,v in ipairs(npcs:GetChildren()) do
+                    if v.Name=="Advanced Fruit Dealer" then
+                        foundDealer=v
+                        break
+                    end
+                end
+            end
+            cachedAdvancedFruitDealer=foundDealer
+        else
+            cachedAdvancedFruitDealer=nil
+            local oldAdv=Workspace:FindFirstChild("Adv")
+            if oldAdv then oldAdv:Destroy() end
+        end
+
+        if LegenSState then
+            local foundLegend=nil
+            local npcs=ReplicatedStorage:FindFirstChild("NPCs")
+            if npcs then
+                for _,v in ipairs(npcs:GetChildren()) do
+                    if v.Name=="Legendary Sword Dealer" then
+                        foundLegend=v
+                        break
+                    end
+                end
+            end
+            cachedLegendDealer=foundLegend
+        else
+            cachedLegendDealer=nil
+            local oldLgd=Workspace:FindFirstChild("Lgd")
+            if oldLgd then oldLgd:Destroy() end
+        end
+
+        if _G.BoatESP then
+            local foundBoatCore=nil
+            pcall(function()
+                local boatsFolder=Workspace:FindFirstChild("Boats")
+                if not boatsFolder then return end
+
+                for _,boat in ipairs(boatsFolder:GetChildren()) do
+                    local isMyBoat=boat.Name:find(Player.Name)~=nil
+                    if not isMyBoat then
+                        for _,descendant in ipairs(boat:GetDescendants()) do
+                            if descendant:IsA("ObjectValue") and descendant.Value==Player then
+                                isMyBoat=true
+                                break
+                            elseif descendant:IsA("StringValue") and descendant.Value==Player.Name then
+                                isMyBoat=true
+                                break
+                            end
+                        end
+                    end
+
+                    if isMyBoat then
+                        foundBoatCore=boat.PrimaryPart or boat:FindFirstChild("Hull") or boat:FindFirstChild("Seat") or boat:FindFirstChildOfClass("BasePart")
+                        if foundBoatCore then break end
+                    end
+                end
+            end)
+            cachedMyBoatCore=foundBoatCore
+        else
+            cachedMyBoatCore=nil
+        end
+    end
+end)
+
+Players.PlayerRemoving:Connect(function(plr)
+    if plr and plr.Character then
+        local head=plr.Character:FindFirstChild("Head")
+        local esp=head and head:FindFirstChild("PlayerInfoESP")
+        if esp then esp:Destroy() end
+    end
+end)
+
+-- ===================================================
+-- VÒNG LẶP CẬP NHẬT BILLBOARDGUI ESP (CHẠY RIÊNG)
+-- ===================================================
+task.spawn(function()
     while task.wait(0.02) do
+        local myRoot=GetRoot()
+        if not myRoot then continue end
+        local myPos=myRoot.Position
+
+        if PlayerESPState and #cachedPlayers>0 then
+            for _,entry in ipairs(cachedPlayers) do
+                pcall(function()
+                    local plr=entry.Player
+                    local head=entry.Head
+                    local hum=entry.Humanoid
+                    local root=entry.Root
+                    if plr and plr.Parent and head and head.Parent and hum and hum.Health>0 and root and root.Parent then
+                        local lbl=EnsureBillboard(
+                            head,
+                            "PlayerInfoESP",
+                            Vector3.new(0,3.2,0),
+                            GetPlayerColor(plr),
+                            UDim2.new(0,180,0,55),
+                            Enum.Font.Cartoon,
+                            13
+                        )
+                        if lbl then
+                            local hp=math.floor(hum.Health+0.5)
+                            local maxHp=math.floor(hum.MaxHealth+0.5)
+                            local meters=math.floor((myPos-root.Position).Magnitude/10+0.5)
+                            lbl.Text=plr.DisplayName.." | "..meters.."m\nHealth: "..hp.." / "..maxHp
+                            lbl.TextColor3=GetPlayerColor(plr)
+                        end
+                    end
+                end)
+            end
+        end
+
         if DevilFruitESP and #cachedFruitHandles>0 then
-            pcall(function()
-                local myRoot=GetRoot()
-                if not myRoot then return end
-
-                for _,handle in ipairs(cachedFruitHandles) do
+            for _,handle in ipairs(cachedFruitHandles) do
+                pcall(function()
                     if handle and handle.Parent then
-                        local distMeters=math.floor((myRoot.Position-handle.Position).Magnitude/10)
-                        local bill=handle:FindFirstChild("NameEsp")
-
-                        if not bill then
-                            bill=Instance.new("BillboardGui",handle)
-                            bill.Name="NameEsp"
-                            bill.Size=UDim2.new(0,200,0,50)
-                            bill.StudsOffset=Vector3.new(0,4,0)
-                            bill.AlwaysOnTop=true
-
-                            local name=Instance.new("TextLabel",bill)
-                            name.Name="Text"
-                            name.Size=UDim2.new(1,0,1,0)
-                            name.BackgroundTransparency=1
-                            name.TextSize=9
-                            name.TextColor3=Color3.fromRGB(0,255,255)
-                            name.TextStrokeTransparency=0
-                            name.TextStrokeColor3=Color3.fromRGB(0,0,0)
-                        end
-
-                        local textLabel=bill:FindFirstChild("Text")
-                        if textLabel then
-                            textLabel.Text=handle.Parent.Name.."\n"..distMeters.." m"
+                        local lbl=EnsureBillboard(handle,"NameEsp",Vector3.new(0,4,0),Color3.fromRGB(0,255,255))
+                        if lbl then
+                            lbl.Text=handle.Parent.Name.."\n"..FormatMeters((myPos-handle.Position).Magnitude)
                         end
                     end
-                end
-            end)
-        end
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.2) do
-        if AdvancedFruitDealerESP then
-            local foundDealer=nil
-            local npcs=ReplicatedStorage:FindFirstChild("NPCs")
-
-            if npcs then
-                for _,v in ipairs(npcs:GetChildren()) do
-                    if v.Name=="Advanced Fruit Dealer" then
-                        foundDealer=v
-                        break
-                    end
-                end
-            end
-
-            cachedAdvancedFruitDealer=foundDealer
-        else
-            cachedAdvancedFruitDealer=nil
-
-            local oldAdv=Workspace:FindFirstChild("Adv")
-            if oldAdv then
-                oldAdv:Destroy()
+                end)
             end
         end
-    end
-end)
 
-task.spawn(function()
-    while task.wait(0.01) do
         if AdvancedFruitDealerESP and cachedAdvancedFruitDealer then
             pcall(function()
-                local myRoot=GetRoot()
                 local dealerRoot=cachedAdvancedFruitDealer:FindFirstChild("HumanoidRootPart")
-
-                if not myRoot or not dealerRoot then return end
+                if not dealerRoot then return end
 
                 local adv=Workspace:FindFirstChild("Adv")
-
                 if not adv then
                     adv=Instance.new("Part")
                     adv.Name="Adv"
@@ -380,407 +766,185 @@ task.spawn(function()
                     adv.CanCollide=false
                     adv.CanTouch=false
                     adv.CanQuery=false
-                    adv.CFrame=dealerRoot.CFrame
                     adv.Parent=Workspace
-                else
-                    adv.CFrame=dealerRoot.CFrame
                 end
+                adv.CFrame=dealerRoot.CFrame
 
-                local distMeters=math.floor((myRoot.Position-dealerRoot.Position).Magnitude/10)
-                local bill=adv:FindFirstChild("NameEsp")
-
-                if not bill then
-                    bill=Instance.new("BillboardGui",adv)
-                    bill.Name="NameEsp"
-                    bill.Size=UDim2.new(0,200,0,50)
-                    bill.StudsOffset=Vector3.new(0,4,0)
-                    bill.AlwaysOnTop=true
-
-                    local text=Instance.new("TextLabel",bill)
-                    text.Name="Text"
-                    text.Size=UDim2.new(1,0,1,0)
-                    text.BackgroundTransparency=1
-                    text.TextSize=9
-                    text.TextColor3=Color3.fromRGB(80,245,245)
-                    text.TextStrokeTransparency=0
-                    text.TextStrokeColor3=Color3.fromRGB(0,0,0)
-                end
-
-                local textLabel=bill:FindFirstChild("Text")
-
-                if textLabel then
-                    textLabel.Text=cachedAdvancedFruitDealer.Name.."\n"..distMeters.." m"
+                local lbl=EnsureBillboard(adv,"NameEsp",Vector3.new(0,4,0),Color3.fromRGB(80,245,245))
+                if lbl then
+                    lbl.Text=cachedAdvancedFruitDealer.Name.."\n"..FormatMeters((myPos-dealerRoot.Position).Magnitude)
                 end
             end)
         end
-    end
-end)
 
-task.spawn(function()
-    while task.wait(0.25) do
-        if EspEventIsland then
-            local list={}
-            local worldOrigin=Workspace:FindFirstChild("_WorldOrigin")
-            local locationsFolder=worldOrigin and worldOrigin:FindFirstChild("Locations")
+        if LegenSState and cachedLegendDealer then
+            pcall(function()
+                local dealerRoot=cachedLegendDealer:FindFirstChild("HumanoidRootPart")
+                if not dealerRoot then return end
 
-            if locationsFolder then
-                for _,v in ipairs(locationsFolder:GetChildren()) do
-                    pcall(function()
-                        if EventIslandNames[v.Name] then
-                            table.insert(list,v)
-                        end
-                    end)
+                local lgd=Workspace:FindFirstChild("Lgd")
+                if not lgd then
+                    lgd=Instance.new("Part")
+                    lgd.Name="Lgd"
+                    lgd.Size=Vector3.new(1,1,1)
+                    lgd.Transparency=1
+                    lgd.Anchored=true
+                    lgd.CanCollide=false
+                    lgd.CanTouch=false
+                    lgd.CanQuery=false
+                    lgd.Parent=Workspace
                 end
-            end
+                lgd.CFrame=dealerRoot.CFrame
 
-            cachedEventIslands=list
-        else
-            table.clear(cachedEventIslands)
+                local lbl=EnsureBillboard(lgd,"NameEsp",Vector3.new(0,3,0),Color3.fromRGB(80,245,245))
+                if lbl then
+                    lbl.Text=cachedLegendDealer.Name.."\n"..FormatMeters((myPos-dealerRoot.Position).Magnitude)
+                end
+            end)
         end
-    end
-end)
 
-task.spawn(function()
-    while task.wait(0.02) do
         if EspEventIsland and #cachedEventIslands>0 then
-            pcall(function()
-                local myRoot=GetRoot()
-                if not myRoot then return end
-
-                for _,island in ipairs(cachedEventIslands) do
+            for _,island in ipairs(cachedEventIslands) do
+                pcall(function()
                     if island and island.Parent then
-                        local islandPosition=island:IsA("BasePart") and island.Position or island:GetPivot().Position
-                        local distMeters=math.floor((myRoot.Position-islandPosition).Magnitude/10)
-                        local bill=island:FindFirstChild("NameEsp")
-
-                        if not bill then
-                            bill=Instance.new("BillboardGui",island)
-                            bill.Name="NameEsp"
-                            bill.StudsOffset=Vector3.new(0,5,0)
-                            bill.Size=UDim2.new(0,200,0,50)
-                            bill.AlwaysOnTop=true
-
-                            local name=Instance.new("TextLabel",bill)
-                            name.Name="Text"
-                            name.Size=UDim2.new(1,0,1,0)
-                            name.BackgroundTransparency=1
-                            name.TextSize=9
-                            name.TextColor3=Color3.fromRGB(80,245,245)
-                            name.TextStrokeTransparency=0
-                            name.TextStrokeColor3=Color3.fromRGB(0,0,0)
-                        end
-
-                        local textLabel=bill:FindFirstChild("Text")
-                        if textLabel then
-                            textLabel.Text=island.Name.."\n"..distMeters.." m"
+                        local pos=island:IsA("BasePart") and island.Position or island:GetPivot().Position
+                        local lbl=EnsureBillboard(island,"NameEsp",Vector3.new(0,5,0),Color3.fromRGB(80,245,245))
+                        if lbl then
+                            lbl.Text=island.Name.."\n"..FormatMeters((myPos-pos).Magnitude)
                         end
                     end
-                end
-            end)
+                end)
+            end
         end
-    end
-end)
 
-task.spawn(function()
-    while task.wait(0.2) do
-        if _G.BoatESP then
-            local foundBoatCore=nil
+        if IslandESPState and #cachedLocations>0 then
+            for _,loc in ipairs(cachedLocations) do
+                pcall(function()
+                    if loc and loc.Parent then
+                        local pos=loc:IsA("BasePart") and loc.Position or loc:GetPivot().Position
+                        local lbl=EnsureBillboard(loc,"LocationNameEsp",Vector3.new(0,4,0),Color3.fromRGB(98,252,252))
+                        if lbl then
+                            lbl.Text=loc.Name.."\n"..FormatMeters((myPos-pos).Magnitude)
+                        end
+                    end
+                end)
+            end
+        end
 
-            pcall(function()
-                local boatsFolder=Workspace:FindFirstChild("Boats")
-                if not boatsFolder then return end
-
-                for _,boat in ipairs(boatsFolder:GetChildren()) do
-                    local isMyBoat=boat.Name:find(Player.Name)~=nil
-
-                    if not isMyBoat then
-                        for _,descendant in ipairs(boat:GetDescendants()) do
-                            if descendant:IsA("ObjectValue") and descendant.Value==Player then
-                                isMyBoat=true
-                                break
-                            elseif descendant:IsA("StringValue") and descendant.Value==Player.Name then
-                                isMyBoat=true
-                                break
+        if FlowerESPState and #cachedFlowers>0 then
+            for _,flower in ipairs(cachedFlowers) do
+                pcall(function()
+                    if flower and flower.Parent then
+                        local pos=flower:IsA("BasePart") and flower.Position or flower:GetPivot().Position
+                        local lbl=EnsureBillboard(flower,"FlowerNameEsp",Vector3.new(0,2,0),Color3.fromRGB(88,214,252))
+                        if lbl then
+                            local displayName=flower.Name
+                            if flower.Name=="Flower1" then
+                                displayName="Blue Flower"
+                            elseif flower.Name=="Flower2" then
+                                displayName="Red Flower"
                             end
+                            lbl.Text=displayName.."\n"..FormatMeters((myPos-pos).Magnitude)
                         end
                     end
-
-                    if isMyBoat then
-                        foundBoatCore=boat.PrimaryPart or boat:FindFirstChild("Hull") or boat:FindFirstChild("Seat") or boat:FindFirstChildOfClass("BasePart")
-                        if foundBoatCore then break end
-                    end
-                end
-            end)
-
-            cachedMyBoatCore=foundBoatCore
-        else
-            cachedMyBoatCore=nil
+                end)
+            end
         end
-    end
-end)
 
-task.spawn(function()
-    while task.wait(0.01) do
+        if ESPGearState and #cachedGearParts>0 then
+            for _,part in ipairs(cachedGearParts) do
+                pcall(function()
+                    if part and part.Parent then
+                        local lbl=EnsureBillboard(part,"GearNameEsp",Vector3.new(0,2,0),Color3.fromRGB(80,245,245))
+                        if lbl then
+                            lbl.Text="Gear\n"..FormatMeters((myPos-part.Position).Magnitude)
+                        end
+                    end
+                end)
+            end
+        end
+
         if _G.BoatESP and cachedMyBoatCore and cachedMyBoatCore.Parent then
             pcall(function()
-                local myRoot=GetRoot()
-                if not myRoot then return end
-
-                local distMeters=math.floor((cachedMyBoatCore.Position-myRoot.Position).Magnitude/10)
-                local bill=cachedMyBoatCore:FindFirstChild("AxiomBoatESP")
-
-                if not bill then
-                    bill=Instance.new("BillboardGui")
-                    bill.Name="AxiomBoatESP"
-                    bill.Size=UDim2.new(0,200,0,50)
-                    bill.StudsOffset=Vector3.new(0,6,0)
-                    bill.AlwaysOnTop=true
-
-                            local name=Instance.new("TextLabel",bill)
-                            name.Name="Text"
-                            name.Size=UDim2.new(1,0,1,0)
-                            name.BackgroundTransparency=1
-                            name.TextSize=9
-                            name.TextColor3=Color3.fromRGB(0,255,255)
-                            name.TextStrokeTransparency=0
-                            name.TextStrokeColor3=Color3.fromRGB(0,0,0)
-                        end
-
-                        local textLabel=bill:FindFirstChild("Text")
-                        if textLabel then
-                            textLabel.Text=handle.Parent.Name.."\n"..distMeters.." m"
-                        end
-                    end
+                local lbl=EnsureBillboard(cachedMyBoatCore,"AxiomBoatESP",Vector3.new(0,6,0),Color3.fromRGB(0,255,255))
+                if lbl then
+                    lbl.Text="THUYỀN\n"..FormatMeters((cachedMyBoatCore.Position-myPos).Magnitude)
                 end
             end)
         end
-    end
-end)
 
-task.spawn(function()
-    while task.wait(0.2) do
-        if AdvancedFruitDealerESP then
-            local foundDealer=nil
-            local npcs=ReplicatedStorage:FindFirstChild("NPCs")
-
-            if npcs then
-                for _,v in ipairs(npcs:GetChildren()) do
-                    if v.Name=="Advanced Fruit Dealer" then
-                        foundDealer=v
-                        break
-                    end
-                end
-            end
-
-            cachedAdvancedFruitDealer=foundDealer
-        else
-            cachedAdvancedFruitDealer=nil
-
-            local oldAdv=Workspace:FindFirstChild("Adv")
-            if oldAdv then
-                oldAdv:Destroy()
-            end
-        end
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.01) do
-        if AdvancedFruitDealerESP and cachedAdvancedFruitDealer then
-            pcall(function()
-                local myRoot=GetRoot()
-                local dealerRoot=cachedAdvancedFruitDealer:FindFirstChild("HumanoidRootPart")
-
-                if not myRoot or not dealerRoot then return end
-
-                local adv=Workspace:FindFirstChild("Adv")
-
-                if not adv then
-                    adv=Instance.new("Part")
-                    adv.Name="Adv"
-                    adv.Size=Vector3.new(1,1,1)
-                    adv.Transparency=1
-                    adv.Anchored=true
-                    adv.CanCollide=false
-                    adv.CanTouch=false
-                    adv.CanQuery=false
-                    adv.CFrame=dealerRoot.CFrame
-                    adv.Parent=Workspace
-                else
-                    adv.CFrame=dealerRoot.CFrame
-                end
-
-                local distMeters=math.floor((myRoot.Position-dealerRoot.Position).Magnitude/10)
-                local bill=adv:FindFirstChild("NameEsp")
-
-                if not bill then
-                    bill=Instance.new("BillboardGui",adv)
-                    bill.Name="NameEsp"
-                    bill.Size=UDim2.new(0,200,0,50)
-                    bill.StudsOffset=Vector3.new(0,4,0)
-                    bill.AlwaysOnTop=true
-
-                    local text=Instance.new("TextLabel",bill)
-                    text.Name="Text"
-                    text.Size=UDim2.new(1,0,1,0)
-                    text.BackgroundTransparency=1
-                    text.TextSize=9
-                    text.TextColor3=Color3.fromRGB(80,245,245)
-                    text.TextStrokeTransparency=0
-                    text.TextStrokeColor3=Color3.fromRGB(0,0,0)
-                end
-
-                local textLabel=bill:FindFirstChild("Text")
-
-                if textLabel then
-                    textLabel.Text=cachedAdvancedFruitDealer.Name.."\n"..distMeters.." m"
-                end
-            end)
-        end
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.25) do
-        if EspEventIsland then
-            local list={}
-            local worldOrigin=Workspace:FindFirstChild("_WorldOrigin")
-            local locationsFolder=worldOrigin and worldOrigin:FindFirstChild("Locations")
-
-            if locationsFolder then
-                for _,v in ipairs(locationsFolder:GetChildren()) do
-                    pcall(function()
-                        if EventIslandNames[v.Name] then
-                            table.insert(list,v)
+        if ChestESPState and #cachedChests>0 then
+            for _,chest in ipairs(cachedChests) do
+                pcall(function()
+                    if chest and chest.Parent then
+                        local att=chest:FindFirstChild("ChestEspAttachment")
+                        if not att then
+                            att=Instance.new("Attachment")
+                            att.Name="ChestEspAttachment"
+                            att.Position=Vector3.new(0,3,0)
+                            att.Parent=chest
                         end
-                    end)
-                end
-            end
-
-            cachedEventIslands=list
-        else
-            table.clear(cachedEventIslands)
-        end
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.02) do
-        if EspEventIsland and #cachedEventIslands>0 then
-            pcall(function()
-                local myRoot=GetRoot()
-                if not myRoot then return end
-
-                for _,island in ipairs(cachedEventIslands) do
-                    if island and island.Parent then
-                        local islandPosition=island:IsA("BasePart") and island.Position or island:GetPivot().Position
-                        local distMeters=math.floor((myRoot.Position-islandPosition).Magnitude/10)
-                        local bill=island:FindFirstChild("NameEsp")
-
+                        local bill=att:FindFirstChild("NameEsp")
                         if not bill then
-                            bill=Instance.new("BillboardGui",island)
+                            bill=Instance.new("BillboardGui")
                             bill.Name="NameEsp"
-                            bill.StudsOffset=Vector3.new(0,5,0)
-                            bill.Size=UDim2.new(0,200,0,50)
+                            bill.Size=UDim2.new(0,200,0,30)
+                            bill.StudsOffset=Vector3.new(0,1,0)
+                            bill.Adornee=att
                             bill.AlwaysOnTop=true
+                            bill.Parent=att
 
-                            local name=Instance.new("TextLabel",bill)
-                            name.Name="Text"
-                            name.Size=UDim2.new(1,0,1,0)
-                            name.BackgroundTransparency=1
-                            name.TextSize=9
-                            name.TextColor3=Color3.fromRGB(80,245,245)
-                            name.TextStrokeTransparency=0
-                            name.TextStrokeColor3=Color3.fromRGB(0,0,0)
+                            local lbl=Instance.new("TextLabel")
+                            lbl.Name="Text"
+                            lbl.Size=UDim2.new(1,0,1,0)
+                            lbl.BackgroundTransparency=1
+                            lbl.TextSize=9
+                            lbl.Font=Enum.Font.Code
+                            lbl.TextWrapped=true
+                            lbl.TextColor3=Color3.fromRGB(80,245,245)
+                            lbl.TextStrokeTransparency=0
+                            lbl.TextStrokeColor3=Color3.fromRGB(0,0,0)
+                            lbl.Parent=bill
                         end
-
-                        local textLabel=bill:FindFirstChild("Text")
-                        if textLabel then
-                            textLabel.Text=island.Name.."\n"..distMeters.." m"
+                        local lbl=bill:FindFirstChild("Text")
+                        if lbl then
+                            local chestName=chest.Name:gsub("Label","")
+                            lbl.Text="["..chestName.."] "..FormatMeters((chest:GetPivot().Position-myPos).Magnitude)
                         end
                     end
-                end
-            end)
+                end)
+            end
+        end
+
+        if BerryEspState and #cachedBerries>0 then
+            for _,berry in ipairs(cachedBerries) do
+                pcall(function()
+                    local part=Workspace:FindFirstChild(berry.PartName)
+                    if not part then
+                        part=Instance.new("Part")
+                        part.Name=berry.PartName
+                        part.Transparency=1
+                        part.Size=Vector3.new(1,1,1)
+                        part.Anchored=true
+                        part.CanCollide=false
+                        part.CanTouch=false
+                        part.CanQuery=false
+                        part.CFrame=CFrame.new(berry.Position)
+                        part.Parent=Workspace
+                    end
+                    local lbl=EnsureBillboard(part,"NameEsp",Vector3.new(0,2,0),Color3.fromRGB(80,245,245))
+                    if lbl then
+                        lbl.Text="["..berry.Name.."] "..FormatMeters((myPos-berry.Position).Magnitude)
+                    end
+                end)
+            end
         end
     end
 end)
 
-task.spawn(function()
-    while task.wait(0.2) do
-        if _G.BoatESP then
-            local foundBoatCore=nil
-
-            pcall(function()
-                local boatsFolder=Workspace:FindFirstChild("Boats")
-                if not boatsFolder then return end
-
-                for _,boat in ipairs(boatsFolder:GetChildren()) do
-                    local isMyBoat=boat.Name:find(Player.Name)~=nil
-
-                    if not isMyBoat then
-                        for _,descendant in ipairs(boat:GetDescendants()) do
-                            if descendant:IsA("ObjectValue") and descendant.Value==Player then
-                                isMyBoat=true
-                                break
-                            elseif descendant:IsA("StringValue") and descendant.Value==Player.Name then
-                                isMyBoat=true
-                                break
-                            end
-                        end
-                    end
-
-                    if isMyBoat then
-                        foundBoatCore=boat.PrimaryPart or boat:FindFirstChild("Hull") or boat:FindFirstChild("Seat") or boat:FindFirstChildOfClass("BasePart")
-                        if foundBoatCore then break end
-                    end
-                end
-            end)
-
-            cachedMyBoatCore=foundBoatCore
-        else
-            cachedMyBoatCore=nil
-        end
-    end
-end)
-
-task.spawn(function()
-    while task.wait(0.01) do
-        if _G.BoatESP and cachedMyBoatCore and cachedMyBoatCore.Parent then
-            pcall(function()
-                local myRoot=GetRoot()
-                if not myRoot then return end
-
-                local distMeters=math.floor((cachedMyBoatCore.Position-myRoot.Position).Magnitude/10)
-                local bill=cachedMyBoatCore:FindFirstChild("AxiomBoatESP")
-
-                if not bill then
-                    bill=Instance.new("BillboardGui")
-                    bill.Name="AxiomBoatESP"
-                    bill.Size=UDim2.new(0,200,0,50)
-                    bill.StudsOffset=Vector3.new(0,6,0)
-                    bill.AlwaysOnTop=true
-
-                    local txt=Instance.new("TextLabel",bill)
-                    txt.Name="Text"
-                    txt.Size=UDim2.new(1,0,1,0)
-                    txt.BackgroundTransparency=1
-                    txt.TextSize=9
-                    txt.TextColor3=Color3.fromRGB(0,255,255)
-                    txt.TextStrokeTransparency=0
-                    txt.TextStrokeColor3=Color3.fromRGB(0,0,0)
-
-                    bill.Parent=cachedMyBoatCore
-                end
-
-                local textLabel=bill:FindFirstChild("Text")
-                if textLabel then
-                    textLabel.Text="THUYỀN\n"..distMeters.." m"
-                end
-            end)
-        end
-    end
-end)
-
+-- ===================================================
+-- VÒNG LẶP MÔI TRƯỜNG & HỖ TRỢ
+-- ===================================================
 task.spawn(function()
     while task.wait() do
         pcall(function()
@@ -2821,7 +2985,7 @@ end, 3)
 
 -- 4. Khoảng cách bring (dưới Độ cao farm)
 _G.BRING_DISTANCE = math.clamp(tonumber(MenuConfig.BringDistance) or 250, 100, 1000)
-CreateSliderIn(RightScroll, "Khoảng cách bring", 100, 1000, _G.BRING_DISTANCE, function(Value)
+CreateSliderIn(RightScroll, "Bán Kính Gom Quái", 100, 1000, _G.BRING_DISTANCE, function(Value)
     _G.BRING_DISTANCE = Value
     MenuConfig.BringDistance = Value
     SaveMenuConfig()
@@ -2977,21 +3141,57 @@ task.spawn(function()
 end)
 
 -- ===================================================
--- 4. TAB ESP: ESP TRÁI, ESP NPC, ESP THUYỀN
+-- 4. TAB ESP: ESP TRÁI, NPC, THUYỀN, PLAYER & MÔI TRƯỜNG
 -- ===================================================
 local EspScroll = CreateSingleScroll(TabPages.ESP)
+
+CreateToggleIn(EspScroll, "ESP Người Chơi", MenuConfig.EspPlayerEnabled, function(Value)
+    SetPlayerESPEnabled(Value)
+    MenuConfig.EspPlayerEnabled = Value
+    SaveMenuConfig()
+end, nil, 1)
 
 CreateToggleIn(EspScroll, "ESP Trái", MenuConfig.EspFruitEnabled, function(Value)
     SetFruitESPEnabled(Value)
     MenuConfig.EspFruitEnabled = Value
     SaveMenuConfig()
-end, nil, 1)
+end, nil, 2)
 
-CreateToggleIn(EspScroll, "ESP NPC Bán trái", MenuConfig.EspNpcEnabled, function(Value)
+CreateToggleIn(EspScroll, "ESP Đảo Sự Kiện Biển", MenuConfig.EspEventIslandEnabled, function(Value)
+    SetEventIslandESPEnabled(Value)
+    MenuConfig.EspEventIslandEnabled = Value
+    SaveMenuConfig()
+end, "Mirage, Prehistoric, Kitsune, Frozen", 3)
+
+CreateToggleIn(EspScroll, "ESP Gear (Bánh Răng)", MenuConfig.EspGearEnabled, function(Value)
+    SetGearESPEnabled(Value)
+    MenuConfig.EspGearEnabled = Value
+    SaveMenuConfig()
+end, nil, 4)
+
+CreateToggleIn(EspScroll, "ESP Hoa (Flower 1 Và 2)", MenuConfig.EspFlowerEnabled, function(Value)
+    SetFlowerESPEnabled(Value)
+    MenuConfig.EspFlowerEnabled = Value
+    SaveMenuConfig()
+end, nil, 5)
+
+CreateToggleIn(EspScroll, "ESP Đảo ", MenuConfig.EspLocationEnabled, function(Value)
+    SetLocationESPEnabled(Value)
+    MenuConfig.EspLocationEnabled = Value
+    SaveMenuConfig()
+end, nil, 6)
+
+CreateToggleIn(EspScroll, "ESP NPC Bán Trái", MenuConfig.EspNpcEnabled, function(Value)
     SetNpcESPEnabled(Value)
     MenuConfig.EspNpcEnabled = Value
     SaveMenuConfig()
-end, nil, 2)
+end, nil, 7)
+
+CreateToggleIn(EspScroll, "ESP NPC Kiếm Huyền Thoại", MenuConfig.EspLegendSwordEnabled, function(Value)
+    SetLegendSwordESPEnabled(Value)
+    MenuConfig.EspLegendSwordEnabled = Value
+    SaveMenuConfig()
+end, nil, 8)
 
 CreateToggleIn(EspScroll, "ESP Thuyền Của Bạn", EspBoatEnabled, function(Value)
     EspBoatEnabled = Value
@@ -3011,9 +3211,19 @@ CreateToggleIn(EspScroll, "ESP Thuyền Của Bạn", EspBoatEnabled, function(V
     end
     MenuConfig.EspBoatEnabled = Value
     SaveMenuConfig()
-end, nil, 3)
+end, nil, 9)
 
-SwitchTab(ActiveTabKey)
+CreateToggleIn(EspScroll, "ESP Rương", MenuConfig.EspChestEnabled, function(Value)
+    SetChestESPEnabled(Value)
+    MenuConfig.EspChestEnabled = Value
+    SaveMenuConfig()
+end, nil, 10)
+
+CreateToggleIn(EspScroll, "ESP Berry", MenuConfig.EspBerryEnabled, function(Value)
+    SetBerryESPEnabled(Value)
+    MenuConfig.EspBerryEnabled = Value
+    SaveMenuConfig()
+end, nil, 11)
 
 -- ===================================================
 -- ĐOẠN 4B-1: REMOTE & HÀM XỬ LÝ FAST ATTACK V2
