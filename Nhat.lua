@@ -136,12 +136,38 @@ local function SaveMenuConfig()
     end
 end
 
+local function GetGuiParent()
+    if gethui then
+        local ok, hui = pcall(gethui)
+        if ok and hui then
+            return hui
+        end
+    end
+    return CoreGui
+end
+
 local function ClearOldGUI()
-    local oldNames = { "SeaMenu_Gui", "Toggle25x25Gui", "AxiomTeleportMobBF", "AxiomTeleportChestBF", "AxiomTeleportFruitBF", "RaceV4GUI" }
+    local oldNames = {
+        "SeaMenu_Gui",
+        "Toggle25x25Gui",
+        "AxiomTeleportMobBF",
+        "AxiomTeleportChestBF",
+        "AxiomTeleportFruitBF",
+        "RaceV4GUI",
+    }
+
+    local targetGuiRoot = GetGuiParent()
 
     for _, name in ipairs(oldNames) do
-        local oldCore = CoreGui:FindFirstChild(name)
-        if oldCore then oldCore:Destroy() end
+        if targetGuiRoot then
+            local oldTarget = targetGuiRoot:FindFirstChild(name)
+            if oldTarget then oldTarget:Destroy() end
+        end
+
+        if CoreGui and CoreGui ~= targetGuiRoot then
+            local oldCore = CoreGui:FindFirstChild(name)
+            if oldCore then oldCore:Destroy() end
+        end
 
         if LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") then
             local oldPlayerGui = LocalPlayer.PlayerGui:FindFirstChild(name)
@@ -1628,6 +1654,7 @@ task.spawn(function()
     end
 end)
 
+
 --// LOOP ĐIỀU PHỐI AUTO CAKE PRINCE (_G.FarmCakePrince)
 task.spawn(function()
     while true do
@@ -1761,6 +1788,18 @@ RunService.Heartbeat:Connect(function(DeltaTime)
 
     if not HasActiveFlyTask() then
         CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
+    end
+
+    -- Khi _G.FarmCakePrince đang bật, luồng Cake Prince tự gọi FlyTo / HandleCakePrince + Heartbeat:Wait()
+    -- và StepFlyToCFrame; ở đây chỉ giữ AntiGravity/Noclip (nhờ HasActiveFlyTask) và tránh giật/đè CFrame.
+    if _G.FarmCakePrince then
+        local MyRoot = GetRoot()
+        if MyRoot then
+            EnableAntiGravity(MyRoot)
+            EnableNoclip()
+        end
+        RemoveTargetBeam()
+        return
     end
 
     local MyRoot = GetRoot()
@@ -2730,13 +2769,13 @@ for idx, modeName in ipairs({ "Tween", "Lerp" }) do
 end
 RefreshFlyModeUI(true)
 
+
 -- 2. Tốc độ bay
 CreateSliderIn(RightScroll, "Tốc độ bay", 150, 250, _G.SPEED, function(Value)
     _G.SPEED = Value
     MenuConfig.Speed = Value
     SaveMenuConfig()
 end, 2)
-
 
 -- 3. Độ cao farm
 CreateSliderIn(RightScroll, "Độ cao farm", 0, 100, _G.DOCAO_MOB, function(Value)
@@ -2746,8 +2785,10 @@ CreateSliderIn(RightScroll, "Độ cao farm", 0, 100, _G.DOCAO_MOB, function(Val
 end, 3)
 
 -- 4. Khoảng cách bring (dưới Độ cao farm)
-_G.BRING_DISTANCE = math.clamp(tonumber(MenuConfig.BringDistance) or 250, 100, 1000)
-CreateSliderIn(RightScroll, "Khoảng cách bring", 100, 1000, _G.BRING_DISTANCE, function(Value)
+_G.Pham_Vi_Bring = math.clamp(tonumber(_G.Pham_Vi_Bring) or tonumber(MenuConfig.BringDistance) or 250, 100, 1000)
+_G.BRING_DISTANCE = _G.Pham_Vi_Bring
+CreateSliderIn(RightScroll, "Khoảng cách bring", 100, 1000, _G.Pham_Vi_Bring, function(Value)
+    _G.Pham_Vi_Bring = Value
     _G.BRING_DISTANCE = Value
     MenuConfig.BringDistance = Value
     SaveMenuConfig()
@@ -3015,7 +3056,8 @@ end
 
 local function MatchesToolConfig(tool)
     if not tool or not tool:IsA("Tool") then return false end
-    return string.lower(tool.ToolTip) == string.lower(tostring(TOOL))
+    local selected = _G.FastAttackTool or TOOL or "Melee"
+    return string.lower(tool.ToolTip) == string.lower(tostring(selected))
 end
 
 local function GetMatchingToolNames(character)
