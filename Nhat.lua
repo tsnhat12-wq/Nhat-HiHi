@@ -24,7 +24,7 @@ local DestroyHit = true
 local CONFIG_FILE = "sea_menu_config.json"
 
 local DefaultConfig = {
-    Speed = 220,
+    Speed = 200,
     HeightMob = 35,
     BoatSpeed = 450,
     FlyMode = "Tween",
@@ -37,11 +37,20 @@ local DefaultConfig = {
     FastAttackTool = "Melee",
     BoneFarmEnabled = false,
     BoneAutoQuestEnabled = true,
+    CakePrinceEnabled = false,
     FruitAttackEnabled = false,
     EspFruitEnabled = true,
     EspEventIslandEnabled = true,
     EspNpcEnabled = true,
     EspBoatEnabled = true,
+    EspPlayerEnabled = false,
+    EspLocationEnabled = false,
+    EspLegendarySwordEnabled = false,
+    EspHakiColorEnabled = false,
+    EspFlowerEnabled = false,
+    EspGearEnabled = false,
+    EspBerryEnabled = false,
+    EspChestEnabled = false,
     AutoRaceV4Enabled = false,
 }
 
@@ -74,17 +83,26 @@ local function LoadMenuConfig()
         FastAttackTool = DefaultConfig.FastAttackTool,
         BoneFarmEnabled = DefaultConfig.BoneFarmEnabled,
         BoneAutoQuestEnabled = DefaultConfig.BoneAutoQuestEnabled,
+        CakePrinceEnabled = DefaultConfig.CakePrinceEnabled,
         FruitAttackEnabled = DefaultConfig.FruitAttackEnabled,
         EspFruitEnabled = DefaultConfig.EspFruitEnabled,
         EspEventIslandEnabled = DefaultConfig.EspEventIslandEnabled,
         EspNpcEnabled = DefaultConfig.EspNpcEnabled,
         EspBoatEnabled = DefaultConfig.EspBoatEnabled,
+        EspPlayerEnabled = DefaultConfig.EspPlayerEnabled,
+        EspLocationEnabled = DefaultConfig.EspLocationEnabled,
+        EspLegendarySwordEnabled = DefaultConfig.EspLegendarySwordEnabled,
+        EspHakiColorEnabled = DefaultConfig.EspHakiColorEnabled,
+        EspFlowerEnabled = DefaultConfig.EspFlowerEnabled,
+        EspGearEnabled = DefaultConfig.EspGearEnabled,
+        EspBerryEnabled = DefaultConfig.EspBerryEnabled,
+        EspChestEnabled = DefaultConfig.EspChestEnabled,
         AutoRaceV4Enabled = DefaultConfig.AutoRaceV4Enabled,
     }
 
     local function applyTable(tbl)
         if typeof(tbl) ~= "table" then return end
-        if tonumber(tbl.Speed) then cfg.Speed = tonumber(tbl.Speed) end
+        if tonumber(tbl.Speed) then cfg.Speed = math.clamp(tonumber(tbl.Speed), 100, 340) end
         if tonumber(tbl.HeightMob) then cfg.HeightMob = tonumber(tbl.HeightMob) end
         if tonumber(tbl.BoatSpeed) then cfg.BoatSpeed = tonumber(tbl.BoatSpeed) end
         if tbl.FlyMode ~= nil then cfg.FlyMode = NormalizeFlyMode(tbl.FlyMode) end
@@ -97,11 +115,20 @@ local function LoadMenuConfig()
         if tbl.FastAttackTool ~= nil then cfg.FastAttackTool = NormalizeFastAttackTool(tbl.FastAttackTool) end
         if typeof(tbl.BoneFarmEnabled) == "boolean" then cfg.BoneFarmEnabled = tbl.BoneFarmEnabled end
         if typeof(tbl.BoneAutoQuestEnabled) == "boolean" then cfg.BoneAutoQuestEnabled = tbl.BoneAutoQuestEnabled end
+        if typeof(tbl.CakePrinceEnabled) == "boolean" then cfg.CakePrinceEnabled = tbl.CakePrinceEnabled end
         if typeof(tbl.FruitAttackEnabled) == "boolean" then cfg.FruitAttackEnabled = tbl.FruitAttackEnabled end
         if typeof(tbl.EspFruitEnabled) == "boolean" then cfg.EspFruitEnabled = tbl.EspFruitEnabled end
         if typeof(tbl.EspEventIslandEnabled) == "boolean" then cfg.EspEventIslandEnabled = tbl.EspEventIslandEnabled end
         if typeof(tbl.EspNpcEnabled) == "boolean" then cfg.EspNpcEnabled = tbl.EspNpcEnabled end
         if typeof(tbl.EspBoatEnabled) == "boolean" then cfg.EspBoatEnabled = tbl.EspBoatEnabled end
+        if typeof(tbl.EspPlayerEnabled) == "boolean" then cfg.EspPlayerEnabled = tbl.EspPlayerEnabled end
+        if typeof(tbl.EspLocationEnabled) == "boolean" then cfg.EspLocationEnabled = tbl.EspLocationEnabled end
+        if typeof(tbl.EspLegendarySwordEnabled) == "boolean" then cfg.EspLegendarySwordEnabled = tbl.EspLegendarySwordEnabled end
+        if typeof(tbl.EspHakiColorEnabled) == "boolean" then cfg.EspHakiColorEnabled = tbl.EspHakiColorEnabled end
+        if typeof(tbl.EspFlowerEnabled) == "boolean" then cfg.EspFlowerEnabled = tbl.EspFlowerEnabled end
+        if typeof(tbl.EspGearEnabled) == "boolean" then cfg.EspGearEnabled = tbl.EspGearEnabled end
+        if typeof(tbl.EspBerryEnabled) == "boolean" then cfg.EspBerryEnabled = tbl.EspBerryEnabled end
+        if typeof(tbl.EspChestEnabled) == "boolean" then cfg.EspChestEnabled = tbl.EspChestEnabled end
         if typeof(tbl.AutoRaceV4Enabled) == "boolean" then cfg.AutoRaceV4Enabled = tbl.AutoRaceV4Enabled end
     end
 
@@ -136,16 +163,6 @@ local function SaveMenuConfig()
     end
 end
 
-local function GetGuiParent()
-    if gethui then
-        local ok, hui = pcall(gethui)
-        if ok and hui then
-            return hui
-        end
-    end
-    return CoreGui
-end
-
 local function ClearOldGUI()
     local oldNames = {
         "SeaMenu_Gui",
@@ -156,18 +173,9 @@ local function ClearOldGUI()
         "RaceV4GUI",
     }
 
-    local targetGuiRoot = GetGuiParent()
-
     for _, name in ipairs(oldNames) do
-        if targetGuiRoot then
-            local oldTarget = targetGuiRoot:FindFirstChild(name)
-            if oldTarget then oldTarget:Destroy() end
-        end
-
-        if CoreGui and CoreGui ~= targetGuiRoot then
-            local oldCore = CoreGui:FindFirstChild(name)
-            if oldCore then oldCore:Destroy() end
-        end
+        local oldCore = CoreGui:FindFirstChild(name)
+        if oldCore then oldCore:Destroy() end
 
         if LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui") then
             local oldPlayerGui = LocalPlayer.PlayerGui:FindFirstChild(name)
@@ -182,11 +190,12 @@ SeaGui = Instance.new("ScreenGui")
 SeaGui.Name = "SeaMenu_Gui"
 SeaGui.ResetOnSpawn = false
 SeaGui.IgnoreGuiInset = true
-SeaGui.DisplayOrder = 999999
-SeaGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+SeaGui.DisplayOrder = 2147483647
+SeaGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+SeaGui.Parent = CoreGui
 
-_G.SPEED = math.clamp(MenuConfig.Speed, 150, 250)
-_G.BOOST_SPEED = 5000
+_G.SPEED = math.clamp(tonumber(MenuConfig.Speed) or 200, 100, 340)
+_G.BOOST_SPEED = 10000
 _G.BOOST_DISTANCE = 100
 _G.DOCAO_MOB = math.clamp(MenuConfig.HeightMob, 0, 100)
 _G.DOCAO_CHEST = 0
@@ -201,19 +210,28 @@ MenuConfig.FastAttackTool = NormalizeFastAttackTool(MenuConfig.FastAttackTool)
 MenuConfig.FlyMode = NormalizeFlyMode(MenuConfig.FlyMode)
 
 local FlyMode = MenuConfig.FlyMode
+_G.FastAttackTool = MenuConfig.FastAttackTool
 _G.FarmQuaiGan = MenuConfig.MobEnabled and true or false
 _G.FarmChest = MenuConfig.ChestEnabled and true or false
 _G.BayToiTrai = MenuConfig.FruitEnabled and true or false
 _G.BoostSpeedBoat = MenuConfig.BoatEnabled and true or false
+_G.TuBatV4 = MenuConfig.AutoRaceV4Enabled and true or false
+_G.FarmBone = MenuConfig.BoneFarmEnabled and true or false
+_G.AutoQuestBone = (MenuConfig.BoneAutoQuestEnabled ~= false)
+_G.FarmCakePrince = MenuConfig.CakePrinceEnabled and true or false
 _G.EspTrai = MenuConfig.EspFruitEnabled and true or false
 _G.EspDaoSKBien = MenuConfig.EspEventIslandEnabled and true or false
 _G.EspAVFDealer = MenuConfig.EspNpcEnabled and true or false
 _G.EspThuyen = (MenuConfig.EspBoatEnabled ~= false)
-_G.TuBatV4 = MenuConfig.AutoRaceV4Enabled and true or false
-_G.FarmBone = MenuConfig.BoneFarmEnabled and true or false
-_G.AutoQuestBone = (MenuConfig.BoneAutoQuestEnabled ~= false)
-
 _G.BoatESP = _G.EspThuyen
+_G.EspPlayer = MenuConfig.EspPlayerEnabled and true or false
+_G.EspLocation = MenuConfig.EspLocationEnabled and true or false
+_G.EspLegendarySword = MenuConfig.EspLegendarySwordEnabled and true or false
+_G.EspHakiColor = MenuConfig.EspHakiColorEnabled and true or false
+_G.EspFlower = MenuConfig.EspFlowerEnabled and true or false
+_G.EspGear = MenuConfig.EspGearEnabled and true or false
+_G.EspBerry = MenuConfig.EspBerryEnabled and true or false
+_G.EspChest = MenuConfig.EspChestEnabled and true or false
 
 -- Khai báo trước các hàm ESP ở ngoài để các đoạn UI phía sau gọi được
 local SetFruitESPEnabled
@@ -668,6 +686,378 @@ do
 end
 
 -- ===================================================
+-- ĐOẠN 1C: ESP MỞ RỘNG (DÙNG _G, 10 STUD = 1 M)
+-- ===================================================
+_G.EspPlayer = _G.EspPlayer or false
+_G.EspLocation = _G.EspLocation or false
+_G.EspLegendarySword = _G.EspLegendarySword or false
+_G.EspHakiColor = _G.EspHakiColor or false
+_G.EspFlower = _G.EspFlower or false
+_G.EspGear = _G.EspGear or false
+_G.EspBerry = _G.EspBerry or false
+_G.EspChest = _G.EspChest or false
+
+local ESP_TAG_SUFFIX = "_NhatEsp"
+
+local function RoundStudToMeter(studDistance)
+    return math.round((tonumber(studDistance) or 0) / 10)
+end
+
+local function GetEspOriginPos()
+    local char = LocalPlayer and LocalPlayer.Character
+    local head = char and char:FindFirstChild("Head")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local part = head or root
+    return part and part.Position or nil
+end
+
+local function CreateEspBillboard(parent, adornee, textColor, textSize)
+    local bill = Instance.new("BillboardGui")
+    bill.Name = "NameEsp" .. ESP_TAG_SUFFIX
+    bill.ExtentsOffset = Vector3.new(0, 1, 0)
+    bill.Size = UDim2.new(1, 200, 1, 30)
+    bill.Adornee = adornee
+    bill.AlwaysOnTop = true
+    bill.Parent = parent
+
+    local label = Instance.new("TextLabel")
+    label.Name = "TextLabel"
+    label.Font = Enum.Font.Code
+    label.TextSize = textSize or 14
+    label.TextWrapped = true
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.TextYAlignment = Enum.TextYAlignment.Top
+    label.BackgroundTransparency = 1
+    label.TextStrokeTransparency = 0.5
+    label.TextColor3 = textColor
+    label.Parent = bill
+
+    return bill, label
+end
+
+EspPly = function()
+    local originPos = GetEspOriginPos()
+    for _, v in ipairs(Players:GetPlayers()) do
+        pcall(function()
+            local char = v.Character
+            local head = char and char:FindFirstChild("Head")
+            if not head then return end
+
+            local espName = "NameEsp" .. ESP_TAG_SUFFIX
+            local existing = head:FindFirstChild(espName)
+
+            if _G.EspPlayer then
+                local distM = originPos and RoundStudToMeter((originPos - head.Position).Magnitude) or 0
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                local hpPercent = (hum and hum.MaxHealth > 0) and math.round(hum.Health * 100 / hum.MaxHealth) or 100
+
+                if not existing then
+                    local _, label = CreateEspBillboard(
+                        head,
+                        head,
+                        (v.Team == LocalPlayer.Team) and Color3.fromRGB(0, 120, 255) or Color3.fromRGB(255, 50, 50),
+                        14
+                    )
+                    label.Text = string.format("%s\n%d M", v.Name, distM)
+                else
+                    local label = existing:FindFirstChild("TextLabel")
+                    if label then
+                        label.TextColor3 = (v.Team == LocalPlayer.Team) and Color3.fromRGB(0, 120, 255) or Color3.fromRGB(255, 50, 50)
+                        label.Text = string.format("%s | %d M\nHealth : %d%%", v.Name, distM, hpPercent)
+                    end
+                end
+            elseif existing then
+                existing:Destroy()
+            end
+        end)
+    end
+end
+
+LocationEsp = function()
+    local originPos = GetEspOriginPos()
+    local worldOrigin = Workspace:FindFirstChild("_WorldOrigin")
+    local locations = worldOrigin and worldOrigin:FindFirstChild("Locations")
+    if not locations then return end
+
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+    for _, v in ipairs(locations:GetChildren()) do
+        pcall(function()
+            local existing = v:FindFirstChild(espName)
+            if _G.EspLocation then
+                if v.Name ~= "Sea" and v:IsA("BasePart") then
+                    local distM = originPos and RoundStudToMeter((originPos - v.Position).Magnitude) or 0
+                    if not existing then
+                        local _, label = CreateEspBillboard(v, v, Color3.fromRGB(98, 252, 252), 14)
+                        label.Text = string.format("%s\n%d M", v.Name, distM)
+                    else
+                        local label = existing:FindFirstChild("TextLabel")
+                        if label then
+                            label.Text = string.format("%s\n%d M", v.Name, distM)
+                        end
+                    end
+                end
+            elseif existing then
+                existing:Destroy()
+            end
+        end)
+    end
+end
+
+LegenSword = function()
+    local originPos = GetEspOriginPos()
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+
+    if _G.EspLegendarySword then
+        local npcs = ReplicatedStorage:FindFirstChild("NPCs")
+        if not npcs then return end
+
+        for _, v in ipairs(npcs:GetChildren()) do
+            if v.Name == "Legendary Sword Dealer" and v:FindFirstChild("HumanoidRootPart") then
+                local part = Workspace:FindFirstChild("Lgd")
+                if not part then
+                    part = Instance.new("Part")
+                    part.Name = "Lgd"
+                    part.Transparency = 1
+                    part.Size = Vector3.new(1, 1, 1)
+                    part.Anchored = true
+                    part.CanCollide = false
+                    part.Parent = Workspace
+                end
+                part.CFrame = v.HumanoidRootPart.CFrame
+
+                local distM = originPos and RoundStudToMeter((originPos - v.HumanoidRootPart.Position).Magnitude) or 0
+                local existing = part:FindFirstChild(espName)
+                if not existing then
+                    local _, label = CreateEspBillboard(part, part, Color3.fromRGB(80, 245, 245), 14)
+                    label.Text = string.format("%s\n%d M", v.Name, distM)
+                else
+                    local label = existing:FindFirstChild("TextLabel")
+                    if label then
+                        label.Text = string.format("%s\n%d M", v.Name, distM)
+                    end
+                end
+            end
+        end
+    else
+        local oldPart = Workspace:FindFirstChild("Lgd")
+        if oldPart then
+            oldPart:Destroy()
+        end
+    end
+end
+
+HakiClorEsp = function()
+    local originPos = GetEspOriginPos()
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+
+    if _G.EspHakiColor then
+        local npcs = ReplicatedStorage:FindFirstChild("NPCs")
+        if not npcs then return end
+
+        for _, v in ipairs(npcs:GetChildren()) do
+            if v.Name == "Barista Cousin" and v:FindFirstChild("HumanoidRootPart") then
+                local part = Workspace:FindFirstChild("Gay")
+                if not part then
+                    part = Instance.new("Part")
+                    part.Name = "Gay"
+                    part.Transparency = 1
+                    part.Size = Vector3.new(1, 1, 1)
+                    part.Anchored = true
+                    part.CanCollide = false
+                    part.Parent = Workspace
+                end
+                part.CFrame = v.HumanoidRootPart.CFrame
+
+                local distM = originPos and RoundStudToMeter((originPos - v.HumanoidRootPart.Position).Magnitude) or 0
+                local existing = part:FindFirstChild(espName)
+                if not existing then
+                    local _, label = CreateEspBillboard(part, part, Color3.fromRGB(80, 245, 245), 14)
+                    label.Text = string.format("%s\n%d M", v.Name, distM)
+                else
+                    local label = existing:FindFirstChild("TextLabel")
+                    if label then
+                        label.Text = string.format("%s\n%d M", v.Name, distM)
+                    end
+                end
+            end
+        end
+    else
+        local oldPart = Workspace:FindFirstChild("Gay")
+        if oldPart then
+            oldPart:Destroy()
+        end
+    end
+end
+
+flowerEsp = function()
+    local originPos = GetEspOriginPos()
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+
+    for _, v in ipairs(Workspace:GetChildren()) do
+        pcall(function()
+            if v.Name == "Flower2" or v.Name == "Flower1" then
+                local existing = v:FindFirstChild(espName)
+                if _G.EspFlower then
+                    local pos = v:IsA("BasePart") and v.Position or v:GetPivot().Position
+                    local distM = originPos and RoundStudToMeter((originPos - pos).Magnitude) or 0
+                    local displayName = (v.Name == "Flower1") and "Blue Flower" or "Red Flower"
+
+                    if not existing then
+                        local _, label = CreateEspBillboard(v, v, Color3.fromRGB(88, 214, 252), 14)
+                        label.Text = string.format("%s\n%d M", displayName, distM)
+                    else
+                        local label = existing:FindFirstChild("TextLabel")
+                        if label then
+                            label.Text = string.format("%s\n%d M", displayName, distM)
+                        end
+                    end
+                elseif existing then
+                    existing:Destroy()
+                end
+            end
+        end)
+    end
+end
+
+gearEsp = function()
+    local originPos = GetEspOriginPos()
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+    local map = Workspace:FindFirstChild("Map")
+    local mystic = map and map:FindFirstChild("MysticIsland")
+    if not mystic then return end
+
+    for _, v in ipairs(mystic:GetDescendants()) do
+        pcall(function()
+            if v.Name == "Part" and v:IsA("BasePart") and v.Material == Enum.Material.Neon then
+                local existing = v:FindFirstChild(espName)
+                if _G.EspGear then
+                    local distM = originPos and RoundStudToMeter((originPos - v.Position).Magnitude) or 0
+                    if not existing then
+                        local _, label = CreateEspBillboard(v, v, Color3.fromRGB(80, 245, 245), 14)
+                        label.Text = string.format("Gear\n%d M", distM)
+                    else
+                        local label = existing:FindFirstChild("TextLabel")
+                        if label then
+                            label.Text = string.format("Gear\n%d M", distM)
+                        end
+                    end
+                elseif existing then
+                    existing:Destroy()
+                end
+            end
+        end)
+    end
+end
+
+berriesEsp = function()
+    local originPos = GetEspOriginPos()
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+
+    if _G.EspBerry then
+        local activeNames = {}
+        local berryBushes = CollectionService:GetTagged("BerryBush")
+
+        for _, bush in ipairs(berryBushes) do
+            pcall(function()
+                if not bush.Parent then return end
+                local bushPos = bush.Parent:GetPivot().Position
+                for _, berryName in pairs(bush:GetAttributes()) do
+                    if berryName then
+                        local partName = "BerryEspPart_" .. tostring(berryName) .. "_" .. tostring(bushPos)
+                        activeNames[partName] = true
+
+                        local part = Workspace:FindFirstChild(partName)
+                        if not part then
+                            part = Instance.new("Part")
+                            part.Name = partName
+                            part.Transparency = 1
+                            part.Size = Vector3.new(1, 1, 1)
+                            part.Anchored = true
+                            part.CanCollide = false
+                            part.CFrame = CFrame.new(bushPos)
+                            part.Parent = Workspace
+                        end
+
+                        local distM = originPos and RoundStudToMeter((originPos - bushPos).Magnitude) or 0
+                        local existing = part:FindFirstChild(espName)
+                        if not existing then
+                            local _, label = CreateEspBillboard(part, part, Color3.fromRGB(80, 245, 245), 14)
+                            label.Text = string.format("[%s] %d M", tostring(berryName), distM)
+                        else
+                            local label = existing:FindFirstChild("TextLabel")
+                            if label then
+                                label.Text = string.format("[%s] %d M", tostring(berryName), distM)
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+
+        for _, obj in ipairs(Workspace:GetChildren()) do
+            if obj:IsA("Part") and obj.Name:match("^BerryEspPart_") and not activeNames[obj.Name] then
+                obj:Destroy()
+            end
+        end
+    else
+        for _, obj in ipairs(Workspace:GetChildren()) do
+            if obj:IsA("Part") and obj.Name:match("^BerryEspPart_") then
+                obj:Destroy()
+            end
+        end
+    end
+end
+
+ChestEsp = function()
+    local originPos = GetEspOriginPos()
+    local espName = "NameEsp" .. ESP_TAG_SUFFIX
+    local chests = CollectionService:GetTagged("_ChestTagged")
+
+    for _, chest in ipairs(chests) do
+        pcall(function()
+            local attach = chest:FindFirstChild("ChestEspAttachment" .. ESP_TAG_SUFFIX)
+            if _G.EspChest and originPos then
+                local chestPos = chest:GetPivot().Position
+                if not attach then
+                    attach = Instance.new("Attachment")
+                    attach.Name = "ChestEspAttachment" .. ESP_TAG_SUFFIX
+                    attach.Position = Vector3.new(0, 3, 0)
+                    attach.Parent = chest
+
+                    local _, label = CreateEspBillboard(attach, attach, Color3.fromRGB(80, 245, 245), 14)
+                    local distM = RoundStudToMeter((chestPos - originPos).Magnitude)
+                    local chestName = chest.Name:gsub("Label", "")
+                    label.Text = string.format("[%s] %d M", chestName, distM)
+                else
+                    local bill = attach:FindFirstChild(espName)
+                    local label = bill and bill:FindFirstChild("TextLabel")
+                    if label then
+                        local distM = RoundStudToMeter((chestPos - originPos).Magnitude)
+                        local chestName = chest.Name:gsub("Label", "")
+                        label.Text = string.format("[%s] %d M", chestName, distM)
+                    end
+                end
+            elseif attach then
+                attach:Destroy()
+            end
+        end)
+    end
+end
+
+task.spawn(function()
+    while task.wait(0.2) do
+        if _G.EspPlayer then pcall(EspPly) end
+        if _G.EspLocation then pcall(LocationEsp) end
+        if _G.EspLegendarySword then pcall(LegenSword) end
+        if _G.EspHakiColor then pcall(HakiClorEsp) end
+        if _G.EspFlower then pcall(flowerEsp) end
+        if _G.EspGear then pcall(gearEsp) end
+        if _G.EspBerry then pcall(berriesEsp) end
+        if _G.EspChest then pcall(ChestEsp) end
+    end
+end)
+
+-- ===================================================
 -- ĐOẠN 2A: ĐIỀU KHIỂN BAY (TWEEN / LERP), BEAM & TÌM MỤC TIÊU CƠ BẢN
 -- ===================================================
 local TargetMob=nil
@@ -768,8 +1158,14 @@ local function DisableAntiGravity()
 end
 
 local function HasActiveFlyTask()
-    return MobEnabled or ChestEnabled or FruitEnabled or BoneFarmEnabled or TempleFlyConnection~=nil
+    return (_G.FarmQuaiGan == true)
+        or (_G.FarmChest == true)
+        or (_G.BayToiTrai == true)
+        or (_G.FarmBone == true)
+        or (_G.FarmCakePrince == true)
+        or (TempleFlyConnection ~= nil)
 end
+
 
 local function EnableNoclip()
     if not NoclipConnection then
@@ -802,64 +1198,66 @@ local function GetFlySpeedForDistance(distance)
     return baseSpeed
 end
 
-local function StepFlyToCFrame(root,targetCFrame,deltaTime,customSpeed)
+-- Sửa StepFlyToCFrame để Tween không bị reset liên tục khi mục tiêu nhích nhẹ:
+local function StepFlyToCFrame(root, targetCFrame, deltaTime, customSpeed)
     if not root or not root.Parent then return end
 
-    local currentPos=root.Position
-    local targetPos=targetCFrame.Position
-    local offset=targetPos-currentPos
-    local distance=offset.Magnitude
-    local boostDist=tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE
-    local boostSpd=tonumber(_G.BOOST_SPEED) or BOOST_SPEED
-    local sliderSpeed=customSpeed or (tonumber(_G.SPEED) or 200)
-    local shouldBoost=(distance<=boostDist)
+    local currentPos = root.Position
+    local targetPos = targetCFrame.Position
+    local offset = targetPos - currentPos
+    local distance = offset.Magnitude
+    local boostDist = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE
+    local boostSpd = tonumber(_G.BOOST_SPEED) or BOOST_SPEED
+    local sliderSpeed = customSpeed or (tonumber(_G.SPEED) or 200)
+    local shouldBoost = (distance <= boostDist)
 
-    if distance<=0.05 then
+    if distance <= 0.5 then
         CancelActiveFlyTween()
-        root.CFrame=targetCFrame
+        root.CFrame = targetCFrame
         return
     end
 
-    if FlyMode=="Tween" then
-        local activeSpeed=shouldBoost and boostSpd or sliderSpeed
-        local targetMoved=(not ActiveFlyTweenGoalPos) or ((ActiveFlyTweenGoalPos-targetPos).Magnitude>1)
+    if FlyMode == "Tween" then
+        local activeSpeed = shouldBoost and boostSpd or sliderSpeed
+        local targetMoved = (not ActiveFlyTweenGoalPos) or ((ActiveFlyTweenGoalPos - targetPos).Magnitude > 3)
 
         if targetMoved then
-            IsBoostingNearTween=shouldBoost
-            PlayTweenToTarget(root,targetCFrame,activeSpeed)
+            IsBoostingNearTween = shouldBoost
+            PlayTweenToTarget(root, targetCFrame, activeSpeed)
         elseif shouldBoost and not IsBoostingNearTween then
-            IsBoostingNearTween=true
-            PlayTweenToTarget(root,targetCFrame,boostSpd)
-        elseif (not ActiveFlyTween) or (ActiveFlyTween.PlaybackState~=Enum.PlaybackState.Playing) then
-            IsBoostingNearTween=shouldBoost
-            PlayTweenToTarget(root,targetCFrame,activeSpeed)
+            IsBoostingNearTween = true
+            PlayTweenToTarget(root, targetCFrame, boostSpd)
+        elseif (not ActiveFlyTween) or (ActiveFlyTween.PlaybackState ~= Enum.PlaybackState.Playing) then
+            IsBoostingNearTween = shouldBoost
+            PlayTweenToTarget(root, targetCFrame, activeSpeed)
         end
     else
         CancelActiveFlyTween()
-        local speed=shouldBoost and boostSpd or sliderSpeed
-        local step=speed*deltaTime
-        if step>=distance then
-            root.CFrame=targetCFrame
+        local speed = shouldBoost and boostSpd or sliderSpeed
+        local step = speed * deltaTime
+        if step >= distance then
+            root.CFrame = targetCFrame
         else
-            local nextPos=currentPos+offset.Unit*step
-            root.CFrame=(targetCFrame-targetPos)+nextPos
+            local nextPos = currentPos + offset.Unit * step
+            root.CFrame = (targetCFrame - targetPos) + nextPos
         end
     end
 end
 
+-- Sửa vòng lặp tốc độ thuyền ở Đoạn 2A:
 task.spawn(function()
     while task.wait(0.01) do
-        if BoatEnabled then
+        if _G.BoostSpeedBoat then
             pcall(function()
-                local boatsFolder=Workspace:FindFirstChild("Boats")
+                local boatsFolder = Workspace:FindFirstChild("Boats")
                 if boatsFolder then
-                    for _,v in pairs(boatsFolder:GetDescendants()) do
-                        local VehicleSeat=v:FindFirstChild("VehicleSeat")
+                    for _, v in pairs(boatsFolder:GetDescendants()) do
+                        local VehicleSeat = v:FindFirstChild("VehicleSeat")
                         if VehicleSeat then
-                            VehicleSeat.MaxSpeed=_G.BOAT_SPEED
-                            VehicleSeat.Torque=0.15
-                            VehicleSeat.TurnSpeed=3
-                            VehicleSeat.HeadsUpDisplay=true
+                            VehicleSeat.MaxSpeed = tonumber(_G.BOAT_SPEED) or 450
+                            VehicleSeat.Torque = 0.15
+                            VehicleSeat.TurnSpeed = 3
+                            VehicleSeat.HeadsUpDisplay = true
                         end
                     end
                 end
@@ -1012,486 +1410,18 @@ local function FindNearestFruit()
     return Nearest
 end
 
--- ===================================================
--- ĐOẠN 2B: FARM BONE, CAKE PRINCE, BRING QUÁI & LOOP HEARTBEAT ĐIỀU KHIỂN BAY
--- ===================================================
-_G.BONE_QUEST_NPC_CF = _G.BONE_QUEST_NPC_CF or CFrame.new(-9516.99316, 172.01718, 6078.46533)
-_G.BONE_FALLBACK_CF = _G.BONE_FALLBACK_CF or CFrame.new(-9495.6806640625, 453.58624267578125, 5977.3486328125)
-_G.ToaDoNhiemVu = _G.ToaDoNhiemVu or CFrame.new(-1927.92, 37.8, -12842.54)
-_G.ToaDoCongVaoBoss = _G.ToaDoCongVaoBoss or CFrame.new(-2151.82, 149.32, -12404.91)
-
-_G.DOCAO_MOB = tonumber(_G.DOCAO_MOB) or 20
-_G.BOOST_SPEED = tonumber(_G.BOOST_SPEED) or BOOST_SPEED or 5000
-_G.BOOST_DISTANCE = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
-_G.Pham_Vi_Bring = tonumber(_G.Pham_Vi_Bring) or tonumber(_G.BRING_DISTANCE) or 1000
-_G.Bring_Speed = tonumber(_G.Bring_Speed) or tonumber(_G.TocDoBring) or 700
+--// KHỐI BRING QUÁI DÙNG CHUNG (ĐẶT GẦN ĐẦU CODE)
+_G.BatBring = _G.BatBring or false
+_G.Pham_Vi_Bring = tonumber(_G.Pham_Vi_Bring) or 1000
+_G.Bring_Speed = tonumber(_G.Bring_Speed) or 700
 _G.So_Luong_Mon = tonumber(_G.So_Luong_Mon) or tonumber(_G.SoLuongMon) or 1
-
 if _G.Gom_Tat_Ca_QuAI == nil then
     _G.Gom_Tat_Ca_QuAI = (_G.GomTatCaQuai ~= false)
 end
-if _G.FarmCakePrince == nil then
-    _G.FarmCakePrince = false
-end
-if _G.AutoQuestBone == nil then
-    _G.AutoQuestBone = true
-end
-if _G.AutoSpawnCP == nil then
-    _G.AutoSpawnCP = true
-end
-_G.BatBring = _G.BatBring or false
 
+local BringAnchorMobs = {}
+local BringLockedMobName = nil
 local BONE_TU_DONG_DOI_MON = (_G.TuDongDoiMon ~= false)
-
-BoneBatBring = BoneBatBring or false
-BoneLockedMobName = BoneLockedMobName or nil
-BoneCurrentMons = BoneCurrentMons or {}
-BoneActiveTargetCF = BoneActiveTargetCF or nil
-BoneLastQuestTime = BoneLastQuestTime or 0
-
-local BoneTargetMobs = {
-    "Reborn Skeleton",
-    "Living Zombie",
-    "Demonic Soul",
-    "Possessed Mummy",
-}
-
-local BoneQuestData = {
-    { "StartQuest", "HauntedQuest2", 2 },
-    { "StartQuest", "HauntedQuest2", 1 },
-    { "StartQuest", "HauntedQuest1", 1 },
-    { "StartQuest", "HauntedQuest1", 2 },
-}
-
-local cakeQuestData = {
-    [1] = { "StartQuest", "CakeQuest2", 2 },
-    [2] = { "StartQuest", "CakeQuest2", 1 },
-    [3] = { "StartQuest", "CakeQuest1", 1 },
-    [4] = { "StartQuest", "CakeQuest1", 2 },
-}
-
-local function IsAncestorsVisible(guiObj)
-    local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
-    local current = guiObj
-    while current and current ~= playerGui do
-        if current:IsA("GuiObject") and current.Visible == false then
-            return false
-        end
-        current = current.Parent
-    end
-    return true
-end
-
-local function HasBoneQuestUI()
-    local playerGui = LocalPlayer:FindFirstChild("PlayerGui")
-    if not playerGui then return false end
-    local trackedFrame = playerGui:FindFirstChild("TrackedQuestFrame", true)
-    if not trackedFrame then return false end
-
-    local abandonQuestButton = trackedFrame:FindFirstChild("abandonQuestButton", true)
-    local amount = trackedFrame:FindFirstChild("amount", true)
-    local bar = trackedFrame:FindFirstChild("bar", true)
-    local description = trackedFrame:FindFirstChild("description", true)
-
-    if not (abandonQuestButton and amount and bar and description) then
-        return false
-    end
-
-    if trackedFrame:IsA("GuiObject") and not IsAncestorsVisible(trackedFrame) then
-        return false
-    end
-
-    return true
-end
-
---// CAKE PRINCE FARM API (DÙNG CHUNG TWEEN / LERP)
-_G.FarmAPI = _G.FarmAPI or {}
-local lastCakeQuestTime = 0
-
-function _G.FarmAPI.GetRoot()
-    return GetRoot()
-end
-
-function _G.FarmAPI.IsCharacterAlive()
-    local char = LocalPlayer.Character
-    if not char then return false end
-    local hum = char:FindFirstChildOfClass("Humanoid")
-    local root = char:FindFirstChild("HumanoidRootPart")
-    return hum ~= nil and root ~= nil and hum.Health > 0
-end
-
-function _G.FarmAPI.WaitForRespawn()
-    while _G.FarmCakePrince and not _G.FarmAPI.IsCharacterAlive() do
-        task.wait(0.2)
-    end
-    return _G.FarmCakePrince and _G.FarmAPI.IsCharacterAlive()
-end
-
-function _G.FarmAPI.HasQuestUI()
-    return HasBoneQuestUI()
-end
-
-function _G.FarmAPI.ShouldCheckQuest()
-    return _G.AutoQuestBone == true
-end
-
-function _G.FarmAPI.IsValidEntity(Entity)
-    return IsBloxFruitsMob(Entity)
-end
-
-function _G.FarmAPI.HasCakePrinceInEnemies()
-    local Enemies = Workspace:FindFirstChild("Enemies")
-    if not Enemies then return false end
-
-    for _, Enemy in ipairs(Enemies:GetChildren()) do
-        if string.lower(Enemy.Name) == "cake prince" then
-            return true
-        end
-    end
-
-    return false
-end
-
-function _G.FarmAPI.GetCakePrince()
-    local Enemies = Workspace:FindFirstChild("Enemies")
-    if not Enemies then return nil end
-
-    for _, Enemy in ipairs(Enemies:GetChildren()) do
-        if string.lower(Enemy.Name) == "cake prince" and _G.FarmAPI.IsValidEntity(Enemy) then
-            return Enemy
-        end
-    end
-
-    return nil
-end
-
-function _G.FarmAPI.FlyTo(targetOrGetter, baseSpeed, options)
-    baseSpeed = tonumber(baseSpeed) or tonumber(_G.SPEED) or 200
-    options = options or {}
-    local requireQuest = options.requireQuestUI == true
-    local stopIfCakePrince = options.stopIfCakePrince == true
-    local waitOnDeath = options.waitOnDeath == true
-    local boostSpeed = tonumber(_G.BOOST_SPEED) or 5000
-    local boostDistance = tonumber(_G.BOOST_DISTANCE) or 100
-
-    local function resolveTargetCF()
-        if type(targetOrGetter) == "function" then
-            return targetOrGetter()
-        end
-        return targetOrGetter
-    end
-
-    local function shouldAbort()
-        if not _G.FarmCakePrince or TempleFlyConnection then return true end
-        if requireQuest and _G.FarmAPI.ShouldCheckQuest() and not _G.FarmAPI.HasQuestUI() then return true end
-        if stopIfCakePrince and _G.FarmAPI.GetCakePrince() ~= nil then return true end
-        return false
-    end
-
-    while _G.FarmCakePrince do
-        if shouldAbort() then
-            CancelActiveFlyTween()
-            return false
-        end
-
-        if not _G.FarmAPI.IsCharacterAlive() then
-            CancelActiveFlyTween()
-            if not waitOnDeath then
-                return false
-            end
-            if not _G.FarmAPI.WaitForRespawn() then
-                return false
-            end
-            if shouldAbort() then
-                return false
-            end
-        end
-
-        local root = _G.FarmAPI.GetRoot()
-        local targetCF = resolveTargetCF()
-        if not root or not targetCF then
-            CancelActiveFlyTween()
-            return false
-        end
-
-        local remainingDist = (targetCF.Position - root.Position).Magnitude
-        if remainingDist < 2 then
-            CancelActiveFlyTween()
-            root.CFrame = targetCF
-            return true
-        end
-
-        EnableAntiGravity(root)
-        EnableNoclip()
-
-        local dt = RunService.Heartbeat:Wait()
-        if shouldAbort() then
-            CancelActiveFlyTween()
-            return false
-        end
-
-        if not _G.FarmAPI.IsCharacterAlive() then
-            CancelActiveFlyTween()
-            if not waitOnDeath then
-                return false
-            end
-            continue
-        end
-
-        root = _G.FarmAPI.GetRoot()
-        targetCF = resolveTargetCF()
-        if not root or not targetCF then
-            CancelActiveFlyTween()
-            return false
-        end
-
-        root.AssemblyLinearVelocity = Vector3.zero
-        root.AssemblyAngularVelocity = Vector3.zero
-
-        local distNow = (targetCF.Position - root.Position).Magnitude
-        local speedNow = (distNow <= boostDistance) and boostSpeed or baseSpeed
-        StepFlyToCFrame(root, targetCF, dt, speedNow)
-    end
-
-    CancelActiveFlyTween()
-    return false
-end
-
-function _G.FarmAPI.TakeRandomQuest()
-    if not _G.FarmAPI.ShouldCheckQuest() then return end
-    if tick() - lastCakeQuestTime < 1.5 then return end
-    lastCakeQuestTime = tick()
-
-    _G.BatBring = false
-    local questCF = _G.ToaDoNhiemVu
-    local speed = tonumber(_G.SPEED) or 200
-    local ok = _G.FarmAPI.FlyTo(questCF, speed, {
-        requireQuestUI = false,
-        stopIfCakePrince = true,
-    })
-    if not ok or not _G.FarmCakePrince or not _G.FarmAPI.ShouldCheckQuest() then return end
-    if _G.FarmAPI.GetCakePrince() ~= nil then return end
-
-    local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
-    local randomQuest = math.random(1, #cakeQuestData)
-    pcall(function()
-        commF:InvokeServer(unpack(cakeQuestData[randomQuest]))
-    end)
-    task.wait(0.35)
-end
-
-function _G.FarmAPI.HandleCakePrince()
-    _G.BatBring = false
-    if _G.FarmAPI.ResetMobLock then
-        _G.FarmAPI.ResetMobLock()
-    end
-
-    local boostSpeed = tonumber(_G.BOOST_SPEED) or 5000
-    local boostDistance = tonumber(_G.BOOST_DISTANCE) or 100
-
-    while _G.FarmCakePrince and _G.FarmAPI.GetCakePrince() ~= nil do
-        if not _G.FarmAPI.IsCharacterAlive() then
-            if not _G.FarmAPI.WaitForRespawn() then
-                CancelActiveFlyTween()
-                return
-            end
-        end
-
-        local anchorCF = _G.ToaDoCongVaoBoss
-        local speed = tonumber(_G.SPEED) or 200
-        local reachedAnchor = _G.FarmAPI.FlyTo(anchorCF, speed, {
-            requireQuestUI = false,
-            stopIfCakePrince = false,
-            waitOnDeath = true,
-        })
-        if not reachedAnchor or not _G.FarmCakePrince then
-            CancelActiveFlyTween()
-            return
-        end
-
-        while _G.FarmCakePrince and _G.FarmAPI.GetCakePrince() ~= nil do
-            if not _G.FarmAPI.IsCharacterAlive() then
-                CancelActiveFlyTween()
-                break
-            end
-
-            local boss = _G.FarmAPI.GetCakePrince()
-            if not boss then
-                CancelActiveFlyTween()
-                break
-            end
-
-            local bossHRP = boss:FindFirstChild("HumanoidRootPart")
-            local root = _G.FarmAPI.GetRoot()
-            if bossHRP and root then
-                local aboveHeight = tonumber(_G.DOCAO_MOB) or 20
-                local targetBossCF = bossHRP.CFrame * CFrame.new(0, aboveHeight, 0)
-                local dist = (targetBossCF.Position - root.Position).Magnitude
-
-                EnableAntiGravity(root)
-                EnableNoclip()
-                root.AssemblyLinearVelocity = Vector3.zero
-                root.AssemblyAngularVelocity = Vector3.zero
-
-                if dist <= 2 then
-                    CancelActiveFlyTween()
-                    root.CFrame = targetBossCF
-                else
-                    local dt = RunService.Heartbeat:Wait()
-                    if not _G.FarmAPI.IsCharacterAlive() then
-                        CancelActiveFlyTween()
-                        break
-                    end
-                    boss = _G.FarmAPI.GetCakePrince()
-                    bossHRP = boss and boss:FindFirstChild("HumanoidRootPart")
-                    root = _G.FarmAPI.GetRoot()
-                    if boss and bossHRP and root then
-                        aboveHeight = tonumber(_G.DOCAO_MOB) or 20
-                        targetBossCF = bossHRP.CFrame * CFrame.new(0, aboveHeight, 0)
-                        local distNow = (targetBossCF.Position - root.Position).Magnitude
-                        local speedNow = (distNow <= boostDistance) and boostSpeed or (tonumber(_G.SPEED) or 200)
-                        StepFlyToCFrame(root, targetBossCF, dt, speedNow)
-                    end
-                end
-            else
-                task.wait(0.1)
-            end
-        end
-    end
-
-    CancelActiveFlyTween()
-end
-
---// BONE MOBS & BRING LOGIC
-local function GetAliveBoneMobsByName(mobName)
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not enemiesFolder then return {} end
-    local list = {}
-    for _, mob in ipairs(enemiesFolder:GetChildren()) do
-        if mob.Name == mobName and IsBloxFruitsMob(mob) then
-            table.insert(list, mob)
-        end
-    end
-    return list
-end
-
-local function FindNearestBoneMobFromList()
-    local myRoot = GetRoot()
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not myRoot or not enemiesFolder then return nil, nil end
-
-    local allowed = {}
-    for _, name in ipairs(BoneTargetMobs) do
-        allowed[name] = true
-    end
-
-    local bestMob = nil
-    local bestDist = math.huge
-    for _, mob in ipairs(enemiesFolder:GetChildren()) do
-        if allowed[mob.Name] and IsBloxFruitsMob(mob) then
-            local hrp = mob:FindFirstChild("HumanoidRootPart")
-            if hrp then
-                local dist = (hrp.Position - myRoot.Position).Magnitude
-                if dist < bestDist then
-                    bestDist = dist
-                    bestMob = mob
-                end
-            end
-        end
-    end
-
-    if bestMob then
-        return bestMob, bestMob.Name
-    end
-    return nil, nil
-end
-
-local function IsBoneNameUsed(name, ignoreIndex)
-    for idx, mon in ipairs(BoneCurrentMons) do
-        if idx ~= ignoreIndex and IsBloxFruitsMob(mon) and mon.Name == name then
-            return true
-        end
-    end
-    return false
-end
-
-local function GetNearestNewBoneMon(ignoreIndex)
-    local myRoot = GetRoot()
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not myRoot or not enemiesFolder then return nil end
-
-    local closest = nil
-    local closestDist = math.huge
-    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-        if BoneLockedMobName and enemy.Name ~= BoneLockedMobName then
-            continue
-        end
-        local root = enemy:FindFirstChild("HumanoidRootPart")
-        if root and IsBloxFruitsMob(enemy) and not IsBoneNameUsed(enemy.Name, ignoreIndex) then
-            local dist = (root.Position - myRoot.Position).Magnitude
-            if dist < closestDist then
-                closestDist = dist
-                closest = enemy
-            end
-        end
-    end
-    return closest
-end
-
-local function GetCloserBoneMon(currentMon, ignoreIndex)
-    local myRoot = GetRoot()
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not myRoot or not enemiesFolder then return nil end
-    if not IsBloxFruitsMob(currentMon) then
-        return GetNearestNewBoneMon(ignoreIndex)
-    end
-    local currentRoot = currentMon:FindFirstChild("HumanoidRootPart")
-    if not currentRoot then return nil end
-
-    local currentDist = (currentRoot.Position - myRoot.Position).Magnitude
-    local closest = nil
-    local closestDist = currentDist
-    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-        if enemy ~= currentMon then
-            if BoneLockedMobName and enemy.Name ~= BoneLockedMobName then
-                continue
-            end
-            local root = enemy:FindFirstChild("HumanoidRootPart")
-            if root and IsBloxFruitsMob(enemy) and not IsBoneNameUsed(enemy.Name, ignoreIndex) then
-                local dist = (root.Position - myRoot.Position).Magnitude
-                if dist < closestDist then
-                    closestDist = dist
-                    closest = enemy
-                end
-            end
-        end
-    end
-    return closest
-end
-
-local function UpdateBoneMons()
-    local soLuongMon = tonumber(_G.So_Luong_Mon) or 1
-    for idx = 1, soLuongMon do
-        local mon = BoneCurrentMons[idx]
-        if not IsBloxFruitsMob(mon) then
-            BoneCurrentMons[idx] = GetNearestNewBoneMon(idx)
-        elseif BONE_TU_DONG_DOI_MON then
-            local closer = GetCloserBoneMon(mon, idx)
-            if closer then
-                BoneCurrentMons[idx] = closer
-            end
-        end
-    end
-    for idx = #BoneCurrentMons, soLuongMon + 1, -1 do
-        BoneCurrentMons[idx] = nil
-    end
-    for idx = 1, soLuongMon do
-        if not BoneCurrentMons[idx] then
-            BoneCurrentMons[idx] = GetNearestNewBoneMon(idx)
-        end
-    end
-    return BoneCurrentMons
-end
 
 local function HasNetworkOwnership(part)
     if isnetworkowner then
@@ -1499,6 +1429,14 @@ local function HasNetworkOwnership(part)
         if ok then return res end
     end
     return part.ReceiveAge == 0 and not part.Anchored and part.AssemblyLinearVelocity.Magnitude > 0
+end
+
+local function DisableMobCollision(mob)
+    for _, part in ipairs(mob:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = false
+        end
+    end
 end
 
 local function GetAliveEnemiesList(enemiesFolder)
@@ -1511,16 +1449,101 @@ local function GetAliveEnemiesList(enemiesFolder)
     return list
 end
 
-local function DisableMobCollision(mob)
-    for _, part in ipairs(mob:GetDescendants()) do
-        if part:IsA("BasePart") then
-            part.CanCollide = false
+local function IsBringNameUsed(name, ignoreIndex)
+    for idx, mon in ipairs(BringAnchorMobs) do
+        if idx ~= ignoreIndex and IsBloxFruitsMob(mon) and mon.Name == name then
+            return true
         end
     end
+    return false
 end
 
-local function BringBoneEnemies()
-    if not _G.FarmBone or not BoneBatBring then return end
+local function GetNearestNewBringMon(ignoreIndex)
+    local myRoot = GetRoot()
+    local enemiesFolder = Workspace:FindFirstChild("Enemies")
+    if not myRoot or not enemiesFolder then return nil end
+
+    local closest = nil
+    local closestDist = math.huge
+    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+        if BringLockedMobName and enemy.Name ~= BringLockedMobName then
+            continue
+        end
+        local root = enemy:FindFirstChild("HumanoidRootPart")
+        if root and IsBloxFruitsMob(enemy) and not IsBringNameUsed(enemy.Name, ignoreIndex) then
+            local dist = (root.Position - myRoot.Position).Magnitude
+            if dist < closestDist then
+                closestDist = dist
+                closest = enemy
+            end
+        end
+    end
+    return closest
+end
+
+local function GetCloserBringMon(currentMon, ignoreIndex)
+    local myRoot = GetRoot()
+    local enemiesFolder = Workspace:FindFirstChild("Enemies")
+    if not myRoot or not enemiesFolder then return nil end
+    if not IsBloxFruitsMob(currentMon) then
+        return GetNearestNewBringMon(ignoreIndex)
+    end
+    local currentRoot = currentMon:FindFirstChild("HumanoidRootPart")
+    if not currentRoot then return nil end
+
+    local currentDist = (currentRoot.Position - myRoot.Position).Magnitude
+    local closest = nil
+    local closestDist = currentDist
+    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
+        if enemy ~= currentMon then
+            if BringLockedMobName and enemy.Name ~= BringLockedMobName then
+                continue
+            end
+            local root = enemy:FindFirstChild("HumanoidRootPart")
+            if root and IsBloxFruitsMob(enemy) and not IsBringNameUsed(enemy.Name, ignoreIndex) then
+                local dist = (root.Position - myRoot.Position).Magnitude
+                if dist < closestDist then
+                    closestDist = dist
+                    closest = enemy
+                end
+            end
+        end
+    end
+    return closest
+end
+
+local function UpdateBringAnchorMobs()
+    local soLuongMon = tonumber(_G.So_Luong_Mon) or 1
+    for idx = 1, soLuongMon do
+        local mon = BringAnchorMobs[idx]
+        if not IsBloxFruitsMob(mon) then
+            BringAnchorMobs[idx] = GetNearestNewBringMon(idx)
+        elseif BONE_TU_DONG_DOI_MON then
+            local closer = GetCloserBringMon(mon, idx)
+            if closer then
+                BringAnchorMobs[idx] = closer
+            end
+        end
+    end
+    for idx = #BringAnchorMobs, soLuongMon + 1, -1 do
+        BringAnchorMobs[idx] = nil
+    end
+    for idx = 1, soLuongMon do
+        if not BringAnchorMobs[idx] then
+            BringAnchorMobs[idx] = GetNearestNewBringMon(idx)
+        end
+    end
+    return BringAnchorMobs
+end
+
+function ResetBringState(lockName)
+    _G.BatBring = false
+    BringLockedMobName = lockName
+    table.clear(BringAnchorMobs)
+end
+
+local function BringEnemiesStep()
+    if not _G.BatBring or TempleFlyConnection then return end
     local enemiesFolder = Workspace:FindFirstChild("Enemies")
     if not enemiesFolder then return end
 
@@ -1529,7 +1552,7 @@ local function BringBoneEnemies()
 
     local aliveMobs = GetAliveEnemiesList(enemiesFolder)
     local onlyOneMob = (#aliveMobs == 1)
-    local mons = UpdateBoneMons()
+    local mons = UpdateBringAnchorMobs()
     if #mons == 0 and not onlyOneMob then return end
 
     local aboveHeight = tonumber(_G.DOCAO_MOB) or 20
@@ -1635,261 +1658,11 @@ local function BringBoneEnemies()
     end)
 end
 
---// AUTO SPAWN CAKE PRINCE
-task.spawn(function()
-    while task.wait(2) do
-        if _G.AutoSpawnCP then
-            pcall(function()
-                local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
-                local map = Workspace:FindFirstChild("Map")
-                local cakeLoaf = map and map:FindFirstChild("CakeLoaf")
-                local bigMirror = cakeLoaf and cakeLoaf:FindFirstChild("BigMirror")
-                if not bigMirror then return end
-                if _G.FarmAPI.HasCakePrinceInEnemies() then return end
-                if bigMirror.Other.Transparency == 0 then return end
-
-                commF:InvokeServer("CakePrinceSpawner", true)
-            end)
-        end
-    end
-end)
-
-
---// LOOP ĐIỀU PHỐI AUTO CAKE PRINCE (_G.FarmCakePrince)
-task.spawn(function()
-    while true do
-        if _G.FarmCakePrince and not TempleFlyConnection then
-            if not _G.FarmAPI.IsCharacterAlive() then
-                CancelActiveFlyTween()
-                DisableAntiGravity()
-                DisableNoclip()
-                _G.FarmAPI.WaitForRespawn()
-            elseif _G.FarmAPI.GetCakePrince() ~= nil then
-                if EquipSelectedWeaponIfNeeded then
-                    pcall(EquipSelectedWeaponIfNeeded)
-                end
-                _G.FarmAPI.HandleCakePrince()
-            elseif _G.AutoQuestBone and not _G.FarmAPI.HasQuestUI() then
-                _G.FarmAPI.TakeRandomQuest()
-            else
-                task.wait(0.25)
-            end
-        else
-            task.wait(0.25)
-        end
-        task.wait(0.1)
-    end
-end)
-
---// LOOP QUẢN LÝ MỤC TIÊU FARM BONE (BAY BẰNG STEPFLYTÓCFRAME TRONG HEARTBEAT)
-task.spawn(function()
-    local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
-    while task.wait(0.15) do
-        if not _G.FarmBone or TempleFlyConnection then
-            BoneBatBring = false
-            BoneActiveTargetCF = nil
-            continue
-        end
-
-        local root = GetRoot()
-        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-        if not root or not hum or hum.Health <= 0 then
-            BoneBatBring = false
-            BoneActiveTargetCF = nil
-            continue
-        end
-
-        local aboveHeight = tonumber(_G.DOCAO_MOB) or 20
-        local questNpcCF = _G.BONE_QUEST_NPC_CF
-        local fallbackCF = _G.BONE_FALLBACK_CF
-
-        if _G.AutoQuestBone and not HasBoneQuestUI() then
-            BoneLockedMobName = nil
-            BoneCurrentMons = {}
-            BoneBatBring = false
-            BoneActiveTargetCF = questNpcCF
-
-            if (root.Position - questNpcCF.Position).Magnitude <= 4 and (tick() - BoneLastQuestTime >= 1.5) then
-                BoneLastQuestTime = tick()
-                local chosen = BoneQuestData[math.random(1, #BoneQuestData)]
-                pcall(function()
-                    commF:InvokeServer(unpack(chosen))
-                end)
-                task.wait(0.35)
-            end
-            continue
-        end
-
-        if BoneLockedMobName then
-            local sameNameMobs = GetAliveBoneMobsByName(BoneLockedMobName)
-            if #sameNameMobs == 0 then
-                BoneLockedMobName = nil
-                BoneCurrentMons = {}
-                BoneBatBring = false
-                BoneActiveTargetCF = nil
-            else
-                local nearestSame = nil
-                local minDist = math.huge
-                for _, mob in ipairs(sameNameMobs) do
-                    local hrp = mob:FindFirstChild("HumanoidRootPart")
-                    if hrp then
-                        local d = (hrp.Position - root.Position).Magnitude
-                        if d < minDist then
-                            minDist = d
-                            nearestSame = mob
-                        end
-                    end
-                end
-
-                if nearestSame and nearestSame:FindFirstChild("HumanoidRootPart") then
-                    local mobCF = nearestSame.HumanoidRootPart.CFrame * CFrame.new(0, aboveHeight, 0)
-                    BoneActiveTargetCF = mobCF
-                    if (root.Position - mobCF.Position).Magnitude <= 6 and (not _G.AutoQuestBone or HasBoneQuestUI()) then
-                        BoneBatBring = true
-                    end
-                end
-                continue
-            end
-        end
-
-        local mob, mobName = FindNearestBoneMobFromList()
-        if mob and mobName and mob:FindFirstChild("HumanoidRootPart") then
-            BoneLockedMobName = mobName
-            BoneCurrentMons = { mob }
-            local mobCF = mob.HumanoidRootPart.CFrame * CFrame.new(0, aboveHeight, 0)
-            BoneActiveTargetCF = mobCF
-            if (root.Position - mobCF.Position).Magnitude <= 6 and (not _G.AutoQuestBone or HasBoneQuestUI()) then
-                BoneBatBring = true
-            end
-        else
-            BoneBatBring = false
-            BoneActiveTargetCF = fallbackCF
-        end
-    end
-end)
-
---// LOOP BRING QUÁI BONE
 task.spawn(function()
     while task.wait(1 / 20) do
-        if _G.FarmBone and BoneBatBring and not TempleFlyConnection then
-            BringBoneEnemies()
-        elseif not _G.FarmBone then
-            BoneBatBring = false
-            BoneLockedMobName = nil
-            BoneCurrentMons = {}
-            BoneActiveTargetCF = nil
+        if _G.BatBring and not TempleFlyConnection then
+            BringEnemiesStep()
         end
-    end
-end)
-
---// LOOP HEARTBEAT ĐIỀU KHIỂN BAY TỔNG HỢP
-RunService.Heartbeat:Connect(function(DeltaTime)
-    if TempleFlyConnection then return end
-
-    if not HasActiveFlyTask() then
-        CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
-    end
-
-    -- Khi _G.FarmCakePrince đang bật, luồng Cake Prince tự gọi FlyTo / HandleCakePrince + Heartbeat:Wait()
-    -- và StepFlyToCFrame; ở đây chỉ giữ AntiGravity/Noclip (nhờ HasActiveFlyTask) và tránh giật/đè CFrame.
-    if _G.FarmCakePrince then
-        local MyRoot = GetRoot()
-        if MyRoot then
-            EnableAntiGravity(MyRoot)
-            EnableNoclip()
-        end
-        RemoveTargetBeam()
-        return
-    end
-
-    local MyRoot = GetRoot()
-    if not MyRoot then
-        CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
-    end
-
-    MyRoot.AssemblyLinearVelocity = Vector3.zero
-    MyRoot.AssemblyAngularVelocity = Vector3.zero
-
-    if _G.BayToiTrai then
-        if not TargetFruit or not TargetFruit.Parent then TargetFruit = FindNearestFruit() end
-        if not TargetFruit then CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return end
-
-        EnableAntiGravity(MyRoot)
-        EnableNoclip()
-        UpdateTargetBeam(TargetFruit)
-
-        local TargetCFrame = TargetFruit.CFrame * CFrame.new(0, _G.DOCAO_FRUIT, 0)
-        local Distance = (TargetCFrame.Position - MyRoot.Position).Magnitude
-
-        if Distance <= 4 and firetouchinterest then
-            firetouchinterest(MyRoot, TargetFruit, 0); firetouchinterest(MyRoot, TargetFruit, 1)
-        end
-
-        StepFlyToCFrame(MyRoot, TargetCFrame, DeltaTime)
-
-    elseif _G.FarmQuaiGan then
-        if not TargetMob or not TargetMob.Parent or not IsBloxFruitsMob(TargetMob) then TargetMob = FindNearestMob() end
-        if not TargetMob then CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return end
-
-        local MobRoot = TargetMob:FindFirstChild("HumanoidRootPart") or TargetMob.PrimaryPart
-        if not MobRoot then CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return end
-
-        EnableAntiGravity(MyRoot)
-        EnableNoclip()
-        UpdateTargetBeam(TargetMob)
-
-        local TargetCFrame = MobRoot.CFrame * CFrame.new(_G.DOXATP, _G.DOCAO_MOB, 0)
-        StepFlyToCFrame(MyRoot, TargetCFrame, DeltaTime)
-
-    elseif _G.FarmBone then
-        if not BoneActiveTargetCF then
-            CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return
-        end
-
-        EnableAntiGravity(MyRoot)
-        EnableNoclip()
-        RemoveTargetBeam()
-
-        StepFlyToCFrame(MyRoot, BoneActiveTargetCF, DeltaTime)
-
-    elseif _G.FarmChest then
-        if not TargetChest or not TargetChest.Parent or IgnoredChests[TargetChest] or TargetChest:GetAttribute("IsDisabled") then
-            TargetChest = FindNearestTaggedChest()
-            TouchTimer = 0
-        end
-
-        if not TargetChest then CancelActiveFlyTween(); DisableAntiGravity(); DisableNoclip(); RemoveTargetBeam(); return end
-
-        EnableAntiGravity(MyRoot)
-        EnableNoclip()
-        UpdateTargetBeam(TargetChest)
-
-        local TargetCFrame = TargetChest:GetPivot() * CFrame.new(0, _G.DOCAO_CHEST, 0)
-        local Distance = (TargetCFrame.Position - MyRoot.Position).Magnitude
-
-        if Distance <= 4 then
-            TouchTimer = TouchTimer + DeltaTime
-
-            if firetouchinterest then
-                local TouchPart = TargetChest:IsA("BasePart") and TargetChest or TargetChest.PrimaryPart or TargetChest:FindFirstChildOfClass("BasePart")
-                if TouchPart then
-                    firetouchinterest(MyRoot, TouchPart, 0); firetouchinterest(MyRoot, TouchPart, 1)
-                end
-            end
-
-            if TouchTimer >= 0.4 then
-                IgnoredChests[TargetChest] = true
-                TargetChest = nil
-                TouchTimer = 0
-                CancelActiveFlyTween()
-                RemoveTargetBeam()
-                return
-            end
-        else
-            TouchTimer = 0
-        end
-
-        StepFlyToCFrame(MyRoot, TargetCFrame, DeltaTime)
     end
 end)
 
@@ -2077,7 +1850,7 @@ local function FindWeaponToolInBackpack(weaponName, weaponType)
 end
 
 local function EquipSelectedWeaponIfNeeded()
-    if not (_G.FarmQuaiGan or _G.FarmBone) then return end
+    if not (_G.FarmQuaiGan or _G.FarmBone or _G.FarmCakePrince) then return end
     local char = LocalPlayer.Character
     local hum = char and char:FindFirstChildOfClass("Humanoid")
     if not char or not hum or hum.Health <= 0 then return end
@@ -2090,7 +1863,7 @@ local function EquipSelectedWeaponIfNeeded()
     end
 end
 
--- Loop tự cập nhật _G.SelectWeapon theo _G.ChooseWP & tự cầm lên khi bật Bay tới quái / Farm bone
+-- Loop tự cập nhật _G.SelectWeapon theo _G.ChooseWP & tự cầm lên khi bật Farm quái gần / Farm bone / Farm Cake Prince
 task.spawn(function()
     while task.wait(0.5) do
         pcall(function()
@@ -2104,12 +1877,13 @@ task.spawn(function()
                 end
             end
 
-            if _G.FarmQuaiGan or _G.FarmBone then
+            if _G.FarmQuaiGan or _G.FarmBone or _G.FarmCakePrince then
                 EquipSelectedWeaponIfNeeded()
             end
         end)
     end
 end)
+
 
 --// THANH 4 TAB (BỎ TAB CÀI ĐẶT)
 local TabBar = Instance.new("ScrollingFrame", MainMenu)
@@ -2595,6 +2369,7 @@ faRow.ZIndex = 110
 
 local faButtons = {}
 local function RefreshFastAttackWeaponUI(silent)
+    _G.FastAttackTool = TOOL
     for key, btn in pairs(faButtons) do
         local active = (key == TOOL)
         btn.BackgroundColor3 = active and ON_BG or OFF_BG
@@ -2636,37 +2411,938 @@ DropdownHeaderBtn.MouseButton1Click:Connect(function()
     }):Play()
 end)
 
-CreateToggleIn(LeftScroll, "Farm quái gần", MenuConfig.MobEnabled, function(Value)
+CreateToggleIn(LeftScroll, "Farm quái gần", _G.FarmQuaiGan, function(Value)
     _G.FarmQuaiGan = Value
     TargetMob = nil
+    _G.BatBring = false
+    BringLockedMobName = nil
     MenuConfig.MobEnabled = Value
     SaveMenuConfig()
-    if Value then EquipSelectedWeaponIfNeeded() end
+    if Value then
+        if EquipSelectedWeaponIfNeeded then pcall(EquipSelectedWeaponIfNeeded) end
+    else
+        CancelActiveFlyTween()
+        if not HasActiveFlyTask() then
+            DisableAntiGravity()
+            DisableNoclip()
+        end
+    end
 end, nil, 2)
 
+local function IsBloxFruitsMob(Model)
+    if not Model or not Model:IsA("Model") then return false end
+    if Players:GetPlayerFromCharacter(Model) then return false end
+
+    local Humanoid = Model:FindFirstChildOfClass("Humanoid")
+    local Root = Model:FindFirstChild("HumanoidRootPart") or Model.PrimaryPart
+    if not Humanoid or not Root or Humanoid.Health <= 0 then return false end
+
+    return true
+end
+
+local function FindNearestMob()
+    local MyRoot = GetRoot()
+    if not MyRoot then return nil end
+
+    local EnemiesFolder = Workspace:FindFirstChild("Enemies")
+    if not EnemiesFolder then return nil end
+
+    local Nearest = nil
+    local NearestDistance = SEARCH_MOB_DISTANCE
+
+    for _, Object in ipairs(EnemiesFolder:GetChildren()) do
+        if IsBloxFruitsMob(Object) then
+            local Root = Object:FindFirstChild("HumanoidRootPart") or Object.PrimaryPart
+            if Root then
+                local Distance = (Root.Position - MyRoot.Position).Magnitude
+                if Distance < NearestDistance then
+                    Nearest = Object
+                    NearestDistance = Distance
+                end
+            end
+        end
+    end
+
+    return Nearest
+end
+
+-- Loop bay tới quái gần (không có quái thì để nhân vật bình thường, tới nơi thì bật _G.BatBring)
+task.spawn(function()
+    local wasFlyingMob = false
+    while true do
+        local dt = RunService.Heartbeat:Wait()
+        local canRun = _G.FarmQuaiGan and not TempleFlyConnection and not _G.FarmCakePrince and not _G.BayToiTrai
+        local myRoot = canRun and GetRoot() or nil
+
+        if not myRoot then
+            TargetMob = nil
+            if _G.FarmQuaiGan == false then
+                _G.BatBring = false
+            end
+            if wasFlyingMob then
+                wasFlyingMob = false
+                CancelActiveFlyTween()
+                if not HasActiveFlyTask() then
+                    DisableAntiGravity()
+                    DisableNoclip()
+                end
+            end
+            continue
+        end
+
+        if not TargetMob or not TargetMob.Parent or not IsBloxFruitsMob(TargetMob) then
+            TargetMob = FindNearestMob()
+            if not _G.FarmBone then
+                _G.BatBring = false
+                BringLockedMobName = nil
+            end
+        end
+
+        local mobRoot = TargetMob and (TargetMob:FindFirstChild("HumanoidRootPart") or TargetMob.PrimaryPart)
+        if mobRoot then
+            wasFlyingMob = true
+            EnableAntiGravity(myRoot)
+            EnableNoclip()
+            myRoot.AssemblyLinearVelocity = Vector3.zero
+            myRoot.AssemblyAngularVelocity = Vector3.zero
+
+            local targetCF = mobRoot.CFrame * CFrame.new(tonumber(_G.DOXATP) or 0, tonumber(_G.DOCAO_MOB) or 35, 0)
+            if (myRoot.Position - targetCF.Position).Magnitude <= 8 then
+                if not _G.FarmBone then
+                    BringLockedMobName = nil
+                end
+                _G.BatBring = true
+            end
+
+            StepFlyToCFrame(myRoot, targetCF, dt)
+        else
+            if not _G.FarmBone then
+                _G.BatBring = false
+                BringLockedMobName = nil
+            end
+            if wasFlyingMob then
+                wasFlyingMob = false
+                CancelActiveFlyTween()
+                if not HasActiveFlyTask() then
+                    DisableAntiGravity()
+                    DisableNoclip()
+                end
+            end
+        end
+    end
+end)
+
+local function IsFastAttackV2Enabled()
+	if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true then
+		return true
+	end
+	if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
+		return true
+	end
+	return false
+end
+
+local function SafeEquipSelectedWeapon()
+	if IsFastAttackV2Enabled() then return end
+	if EquipSelectedWeaponIfNeeded then
+		pcall(EquipSelectedWeaponIfNeeded)
+	end
+end
+
 CreateToggleIn(LeftScroll, "Farm bone", _G.FarmBone, function(Value)
-    _G.FarmBone = Value
-    BoneBatBring = false
-    BoneLockedMobName = nil
-    BoneCurrentMons = {}
-    BoneActiveTargetCF = nil
-    MenuConfig.BoneFarmEnabled = Value
-    SaveMenuConfig()
-    if Value then EquipSelectedWeaponIfNeeded() end
+	_G.FarmBone = Value
+	_G.BatBring = false
+	BringLockedMobName = nil
+	if type(ResetBringState) == "function" then
+		ResetBringState(nil)
+	end
+	MenuConfig.BoneFarmEnabled = Value
+	SaveMenuConfig()
+	if Value then
+		_G.FarmQuaiGan = false
+		TargetMob = nil
+		SafeEquipSelectedWeapon()
+	else
+		CancelActiveFlyTween()
+		if not HasActiveFlyTask() then
+			if DisableAntiGravity then pcall(DisableAntiGravity) end
+			if DisableNoclip then pcall(DisableNoclip) end
+		end
+	end
 end, nil, 3)
+
+--// CẤU HÌNH & TRẠNG THÁI FARM BONE (DÙNG _G, HỆ BAY & KHỐI BRING CHUNG)
+_G.BONE_QUEST_NPC_CF = _G.BONE_QUEST_NPC_CF or CFrame.new(-9516.99316, 172.01718, 6078.46533)
+_G.BONE_FALLBACK_CF = _G.BONE_FALLBACK_CF or CFrame.new(-9495.6806640625, 453.58624267578125, 5977.3486328125)
+
+_G.DOCAO_MOB = tonumber(_G.DOCAO_MOB) or 20
+_G.BOOST_SPEED = tonumber(_G.BOOST_SPEED) or BOOST_SPEED or 5000
+_G.BOOST_DISTANCE = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
+
+if _G.FarmBone == nil then
+	_G.FarmBone = false
+end
+if _G.AutoQuestBone == nil then
+	_G.AutoQuestBone = true
+end
+_G.BatBring = _G.BatBring or false
+
+_G.BoneAPI = _G.BoneAPI or {}
+
+local BoneTargetMobs = {
+	"Reborn Skeleton",
+	"Living Zombie",
+	"Demonic Soul",
+	"Possessed Mummy",
+}
+
+local BoneQuestData = {
+	{ "StartQuest", "HauntedQuest2", 2 },
+	{ "StartQuest", "HauntedQuest2", 1 },
+	{ "StartQuest", "HauntedQuest1", 1 },
+	{ "StartQuest", "HauntedQuest1", 2 },
+}
+
+local BoneLockedMobName = nil
+local BoneActiveTargetCF = nil
+local BoneGoalType = nil -- "Quest" | "Mob" | "Fallback"
+local BoneLastQuestTime = 0
+
+local function SetBoneBringEnabled(enabledFlag, lockName)
+	if enabledFlag then
+		BringLockedMobName = lockName
+		_G.BatBring = true
+	else
+		_G.BatBring = false
+		if lockName ~= nil then
+			BringLockedMobName = lockName
+		end
+	end
+end
+
+local function IsBoneValidMon(mon)
+	if not mon or not mon.Parent then return false end
+	if type(IsBloxFruitsMob) == "function" then
+		return IsBloxFruitsMob(mon)
+	end
+	local hum = mon:FindFirstChildOfClass("Humanoid")
+	local root = mon:FindFirstChild("HumanoidRootPart")
+	return hum ~= nil and root ~= nil and hum.Health > 0
+end
+
+local function IsAncestorsVisible(guiObj)
+	local playerGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+	local current = guiObj
+	while current and current ~= playerGui do
+		if current:IsA("GuiObject") and current.Visible == false then
+			return false
+		end
+		current = current.Parent
+	end
+	return true
+end
+
+local function HasQuestWindowOpen(playerGui)
+	local questWindow = playerGui and playerGui:FindFirstChild("QuestWindow", true)
+	if not questWindow then
+		return false
+	end
+
+	if questWindow:IsA("GuiObject") then
+		if not questWindow.Visible or not IsAncestorsVisible(questWindow) then
+			return false
+		end
+	elseif questWindow:IsA("LayerCollector") then
+		if questWindow.Enabled == false then
+			return false
+		end
+	end
+
+	return true
+end
+
+local function HasBoneQuestUI()
+	local playerGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+	if not playerGui then return false end
+
+	local trackedFrame = playerGui:FindFirstChild("TrackedQuestFrame", true)
+	if trackedFrame then
+		local abandonQuestButton = trackedFrame:FindFirstChild("abandonQuestButton", true)
+		local amount = trackedFrame:FindFirstChild("amount", true)
+		local bar = trackedFrame:FindFirstChild("bar", true)
+		local description = trackedFrame:FindFirstChild("description", true)
+
+		if abandonQuestButton and amount and bar and description then
+			if trackedFrame:IsA("GuiObject") and not IsAncestorsVisible(trackedFrame) then
+				return HasQuestWindowOpen(playerGui)
+			end
+			return true
+		end
+	end
+
+	return HasQuestWindowOpen(playerGui)
+end
+
+function _G.BoneAPI.GetRoot()
+	if type(GetRoot) == "function" then
+		return GetRoot()
+	end
+	local char = LocalPlayer and LocalPlayer.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+function _G.BoneAPI.IsCharacterAlive()
+	local char = LocalPlayer and LocalPlayer.Character
+	if not char then return false end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	return hum ~= nil and root ~= nil and hum.Health > 0
+end
+
+function _G.BoneAPI.HasQuestUI()
+	return HasBoneQuestUI()
+end
+
+function _G.BoneAPI.ShouldCheckQuest()
+	return _G.AutoQuestBone == true
+end
+
+function _G.BoneAPI.ResetMobLock()
+	BoneLockedMobName = nil
+	if type(ResetBringState) == "function" then
+		ResetBringState(nil)
+	else
+		_G.BatBring = false
+		BringLockedMobName = nil
+	end
+end
+
+local function GetAliveBoneMobsByName(mobName)
+	local enemiesFolder = Workspace:FindFirstChild("Enemies")
+	if not enemiesFolder then return {} end
+	local list = {}
+	for _, mob in ipairs(enemiesFolder:GetChildren()) do
+		if mob.Name == mobName and IsBoneValidMon(mob) then
+			table.insert(list, mob)
+		end
+	end
+	return list
+end
+
+local function FindNearestBoneMobFromList()
+	local myRoot = _G.BoneAPI.GetRoot()
+	local enemiesFolder = Workspace:FindFirstChild("Enemies")
+	if not myRoot or not enemiesFolder then return nil, nil end
+
+	local allowed = {}
+	for _, name in ipairs(BoneTargetMobs) do
+		allowed[name] = true
+	end
+
+	local bestMob = nil
+	local bestDist = math.huge
+	for _, mob in ipairs(enemiesFolder:GetChildren()) do
+		if allowed[mob.Name] and IsBoneValidMon(mob) then
+			local hrp = mob:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local dist = (hrp.Position - myRoot.Position).Magnitude
+				if dist < bestDist then
+					bestDist = dist
+					bestMob = mob
+				end
+			end
+		end
+	end
+
+	if bestMob then
+		return bestMob, bestMob.Name
+	end
+	return nil, nil
+end
+
+--// LOOP ĐIỀU PHỐI LOGIC FARM BONE (CẬP NHẬT MỤC TIÊU, QUEST & _G BRING)
+task.spawn(function()
+	local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+	while task.wait(0.15) do
+		if not _G.FarmBone or TempleFlyConnection or _G.FarmCakePrince or _G.BayToiTrai then
+			BoneActiveTargetCF = nil
+			BoneGoalType = nil
+			if _G.FarmBone == false then
+				SetBoneBringEnabled(false, nil)
+			end
+			continue
+		end
+
+		if not _G.BoneAPI.IsCharacterAlive() then
+			SetBoneBringEnabled(false, nil)
+			BoneActiveTargetCF = nil
+			BoneGoalType = nil
+			continue
+		end
+
+		local root = _G.BoneAPI.GetRoot()
+		if not root then
+			SetBoneBringEnabled(false, nil)
+			BoneActiveTargetCF = nil
+			continue
+		end
+
+		local aboveHeight = tonumber(_G.DOCAO_MOB) or 20
+		local questNpcCF = _G.BONE_QUEST_NPC_CF
+		local fallbackCF = _G.BONE_FALLBACK_CF
+
+		-- 1. Nhận Quest Bone nếu bật AutoQuestBone và chưa có UI Quest
+		if _G.BoneAPI.ShouldCheckQuest() and not _G.BoneAPI.HasQuestUI() then
+			BoneLockedMobName = nil
+			SetBoneBringEnabled(false, nil)
+			BoneGoalType = "Quest"
+			BoneActiveTargetCF = questNpcCF
+
+			if questNpcCF and (root.Position - questNpcCF.Position).Magnitude <= 4 and (tick() - BoneLastQuestTime >= 1.5) then
+				BoneLastQuestTime = tick()
+				local chosen = BoneQuestData[math.random(1, #BoneQuestData)]
+				pcall(function()
+					commF:InvokeServer(unpack(chosen))
+				end)
+				task.wait(0.35)
+			end
+			continue
+		end
+
+		-- 2. Đang khóa tên quái bone -> bám quái cùng tên và bật _G.BatBring khi cách quái <= 100 stud
+		if BoneLockedMobName then
+			local sameNameMobs = GetAliveBoneMobsByName(BoneLockedMobName)
+			if #sameNameMobs == 0 then
+				BoneLockedMobName = nil
+				SetBoneBringEnabled(false, nil)
+				BoneActiveTargetCF = nil
+			else
+				local nearestSame = nil
+				local minDist = math.huge
+				for _, mob in ipairs(sameNameMobs) do
+					local hrp = mob:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local d = (hrp.Position - root.Position).Magnitude
+						if d < minDist then
+							minDist = d
+							nearestSame = mob
+						end
+					end
+				end
+
+				if nearestSame then
+					local mobHRP = nearestSame:FindFirstChild("HumanoidRootPart")
+					if mobHRP then
+						local mobCF = mobHRP.CFrame * CFrame.new(0, aboveHeight, 0)
+						BoneGoalType = "Mob"
+						BoneActiveTargetCF = mobCF
+
+						if (root.Position - mobHRP.Position).Magnitude <= 100 then
+							SetBoneBringEnabled(true, BoneLockedMobName)
+						end
+					end
+				end
+				continue
+			end
+		end
+
+		-- 3. Tìm quái bone gần nhất trong danh sách
+		local mob, mobName = FindNearestBoneMobFromList()
+		if mob and mobName then
+			local mobHRP = mob:FindFirstChild("HumanoidRootPart")
+			if mobHRP then
+				BoneLockedMobName = mobName
+				local mobCF = mobHRP.CFrame * CFrame.new(0, aboveHeight, 0)
+				BoneGoalType = "Mob"
+				BoneActiveTargetCF = mobCF
+
+				if (root.Position - mobHRP.Position).Magnitude <= 100 then
+					SetBoneBringEnabled(true, BoneLockedMobName)
+				end
+			end
+		else
+			-- 4. Không có quái bone -> bay tới điểm chờ FALLBACK_CF bằng hệ bay của ông
+			SetBoneBringEnabled(false, nil)
+			BoneGoalType = "Fallback"
+			BoneActiveTargetCF = fallbackCF
+		end
+	end
+end)
+
+--// LOOP BAY & TỰ CẦM WEAPON (TỰ BỎ QUA KHI BẬT FAST ATTACK V2)
+task.spawn(function()
+	local wasFlyingBone = false
+	while true do
+		local dt = RunService.Heartbeat:Wait()
+		local canFlyBone = _G.FarmBone and not TempleFlyConnection and not _G.FarmCakePrince and not _G.BayToiTrai and _G.BoneAPI.IsCharacterAlive()
+		local myRoot = canFlyBone and _G.BoneAPI.GetRoot() or nil
+
+		if not myRoot or not BoneActiveTargetCF then
+			if wasFlyingBone then
+				wasFlyingBone = false
+				CancelActiveFlyTween()
+				if not HasActiveFlyTask() then
+					if DisableAntiGravity then pcall(DisableAntiGravity) end
+					if DisableNoclip then pcall(DisableNoclip) end
+				end
+			end
+			continue
+		end
+
+		wasFlyingBone = true
+		if EnableAntiGravity then pcall(EnableAntiGravity, myRoot) end
+		if EnableNoclip then pcall(EnableNoclip) end
+		myRoot.AssemblyLinearVelocity = Vector3.zero
+		myRoot.AssemblyAngularVelocity = Vector3.zero
+
+		if BoneGoalType == "Mob" then
+			SafeEquipSelectedWeapon()
+		end
+
+		local baseSpeed = tonumber(_G.SPEED) or 200
+		local boostDist = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
+		local boostSpd = tonumber(_G.BOOST_SPEED) or BOOST_SPEED or 5000
+		local distNow = (BoneActiveTargetCF.Position - myRoot.Position).Magnitude
+		local speedNow = (distNow <= boostDist) and boostSpd or baseSpeed
+
+		StepFlyToCFrame(myRoot, BoneActiveTargetCF, dt, speedNow)
+	end
+end)
+-- =================================================
+local function IsFastAttackV2Enabled()
+	if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true then
+		return true
+	end
+	if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
+		return true
+	end
+	return false
+end
+
+local function SafeEquipCakeWeapon()
+	if IsFastAttackV2Enabled() then return end
+	if EquipSelectedWeaponIfNeeded then
+		pcall(EquipSelectedWeaponIfNeeded)
+	end
+end
 
 CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value)
 	_G.FarmCakePrince = Value
-	MenuConfig.AutoFarm = Value
+	MenuConfig.CakePrinceEnabled = Value
 	SaveMenuConfig()
 	if not Value then
+		_G.BatBring = false
+		BringLockedMobName = nil
+		if type(ResetBringState) == "function" then
+			ResetBringState(nil)
+		end
 		CancelActiveFlyTween()
-		if DisableAntiGravity then pcall(DisableAntiGravity) end
-		if DisableNoclip then pcall(DisableNoclip) end
-	elseif EquipSelectedWeaponIfNeeded then
-		pcall(EquipSelectedWeaponIfNeeded)
+		if not HasActiveFlyTask() then
+			if DisableAntiGravity then pcall(DisableAntiGravity) end
+			if DisableNoclip then pcall(DisableNoclip) end
+		end
+	else
+		_G.FarmBone = false
+		_G.FarmQuaiGan = false
+		TargetMob = nil
+		_G.BatBring = false
+		BringLockedMobName = nil
+		if type(ResetBringState) == "function" then
+			ResetBringState(nil)
+		end
+		SafeEquipCakeWeapon()
 	end
 end, nil, 3.5)
+
+--// CẤU HÌNH & TRẠNG THÁI CAKE PRINCE (DÙNG _G, HỆ BAY & KHỐI BRING CHUNG)
+_G.ToaDoNhiemVu = _G.ToaDoNhiemVu or CFrame.new(-1927.92, 37.8, -12842.54)
+_G.ToaDoCongVaoBoss = _G.ToaDoCongVaoBoss or CFrame.new(-2151.82, 149.32, -12404.91)
+_G.CAKE_FALLBACK_CF = _G.CAKE_FALLBACK_CF or CFrame.new(-2077, 252, -12373)
+
+_G.DOCAO_MOB = tonumber(_G.DOCAO_MOB) or 20
+_G.BOOST_SPEED = tonumber(_G.BOOST_SPEED) or BOOST_SPEED or 5000
+_G.BOOST_DISTANCE = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
+
+if _G.FarmCakePrince == nil then
+	_G.FarmCakePrince = false
+end
+if _G.AutoQuestBone == nil then
+	_G.AutoQuestBone = true
+end
+if _G.AutoSpawnCP == nil then
+	_G.AutoSpawnCP = true
+end
+_G.BatBring = _G.BatBring or false
+
+_G.FarmAPI = _G.FarmAPI or {}
+
+local CakeTargetMobs = {
+	"Cookie Crafter",
+	"Cake Guard",
+	"Baking Staff",
+	"Head Baker",
+}
+
+local cakeQuestData = {
+	[1] = { "StartQuest", "CakeQuest2", 2 },
+	[2] = { "StartQuest", "CakeQuest2", 1 },
+	[3] = { "StartQuest", "CakeQuest1", 1 },
+	[4] = { "StartQuest", "CakeQuest1", 2 },
+}
+
+local lastCakeQuestTime = 0
+local CakeLockedMobName = nil
+local CakeActiveTargetCF = nil
+local CakeGoalType = nil -- "Quest" | "Mob" | "Anchor" | "Boss" | "Fallback"
+local CakeDiedDuringBoss = false
+local CakeEnteredBossArea = false
+
+local function SetCakeBringEnabled(enabledFlag, lockName)
+	if enabledFlag then
+		BringLockedMobName = lockName
+		_G.BatBring = true
+	else
+		_G.BatBring = false
+		if lockName ~= nil then
+			BringLockedMobName = lockName
+		end
+	end
+end
+
+local function IsCakeValidEntity(entity)
+	if not entity or not entity.Parent then return false end
+	if type(IsBloxFruitsMob) == "function" then
+		return IsBloxFruitsMob(entity)
+	end
+	local hum = entity:FindFirstChildOfClass("Humanoid")
+	local root = entity:FindFirstChild("HumanoidRootPart")
+	return hum ~= nil and root ~= nil and hum.Health > 0
+end
+
+function _G.FarmAPI.GetRoot()
+	if type(GetRoot) == "function" then
+		return GetRoot()
+	end
+	local char = LocalPlayer and LocalPlayer.Character
+	return char and char:FindFirstChild("HumanoidRootPart")
+end
+
+function _G.FarmAPI.IsCharacterAlive()
+	local char = LocalPlayer and LocalPlayer.Character
+	if not char then return false end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	return hum ~= nil and root ~= nil and hum.Health > 0
+end
+
+function _G.FarmAPI.WaitForRespawn()
+	while _G.FarmCakePrince and not _G.FarmAPI.IsCharacterAlive() do
+		task.wait(0.2)
+	end
+	return _G.FarmCakePrince and _G.FarmAPI.IsCharacterAlive()
+end
+
+function _G.FarmAPI.HasQuestUI()
+	if type(HasBoneQuestUI) == "function" then
+		return HasBoneQuestUI()
+	end
+	local playerGui = LocalPlayer and LocalPlayer:FindFirstChild("PlayerGui")
+	if not playerGui then return false end
+	local trackedFrame = playerGui:FindFirstChild("TrackedQuestFrame", true)
+	return trackedFrame ~= nil and trackedFrame:IsA("GuiObject") and trackedFrame.Visible
+end
+
+function _G.FarmAPI.ShouldCheckQuest()
+	return _G.AutoQuestBone == true
+end
+
+function _G.FarmAPI.IsValidEntity(Entity)
+	return IsCakeValidEntity(Entity)
+end
+
+function _G.FarmAPI.ResetMobLock()
+	CakeLockedMobName = nil
+	if type(ResetBringState) == "function" then
+		ResetBringState(nil)
+	else
+		_G.BatBring = false
+		BringLockedMobName = nil
+	end
+end
+
+function _G.FarmAPI.HasCakePrinceInEnemies()
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not Enemies then return false end
+
+	for _, Enemy in ipairs(Enemies:GetChildren()) do
+		if string.lower(Enemy.Name) == "cake prince" and _G.FarmAPI.IsValidEntity(Enemy) then
+			return true
+		end
+	end
+
+	return false
+end
+
+function _G.FarmAPI.GetCakePrince()
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not Enemies then return nil end
+
+	for _, Enemy in ipairs(Enemies:GetChildren()) do
+		if string.lower(Enemy.Name) == "cake prince" and _G.FarmAPI.IsValidEntity(Enemy) then
+			return Enemy
+		end
+	end
+
+	return nil
+end
+
+local function GetAliveCakeMobsByName(mobName)
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not Enemies then return {} end
+
+	local list = {}
+	for _, mob in ipairs(Enemies:GetChildren()) do
+		if mob.Name == mobName and IsCakeValidEntity(mob) then
+			table.insert(list, mob)
+		end
+	end
+	return list
+end
+
+local function FindNearestCakeMobFromList()
+	local myRoot = _G.FarmAPI.GetRoot()
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not myRoot or not Enemies then return nil, nil end
+
+	local allowed = {}
+	for _, name in ipairs(CakeTargetMobs) do
+		allowed[name] = true
+	end
+
+	local bestMob = nil
+	local bestDist = math.huge
+
+	for _, mob in ipairs(Enemies:GetChildren()) do
+		if allowed[mob.Name] and IsCakeValidEntity(mob) then
+			local hrp = mob:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				local dist = (hrp.Position - myRoot.Position).Magnitude
+				if dist < bestDist then
+					bestDist = dist
+					bestMob = mob
+				end
+			end
+		end
+	end
+
+	if bestMob then
+		return bestMob, bestMob.Name
+	end
+	return nil, nil
+end
+
+--// AUTO SPAWN CAKE PRINCE
+task.spawn(function()
+	while task.wait(2) do
+		if _G.AutoSpawnCP then
+			pcall(function()
+				local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+				local map = Workspace:FindFirstChild("Map")
+				local cakeLoaf = map and map:FindFirstChild("CakeLoaf")
+				local bigMirror = cakeLoaf and cakeLoaf:FindFirstChild("BigMirror")
+				if not bigMirror then return end
+				if _G.FarmAPI.HasCakePrinceInEnemies() then return end
+				if bigMirror.Other and bigMirror.Other.Transparency == 0 then return end
+
+				commF:InvokeServer("CakePrinceSpawner", true)
+			end)
+		end
+	end
+end)
+
+--// LOOP ĐIỀU PHỐI LOGIC CAKE PRINCE (CẬP NHẬT MỤC TIÊU, BOSS, QUEST & _G BRING)
+task.spawn(function()
+	local commF = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("CommF_")
+	while task.wait(0.15) do
+		if not _G.FarmCakePrince or TempleFlyConnection then
+			CakeActiveTargetCF = nil
+			CakeGoalType = nil
+			CakeDiedDuringBoss = false
+			CakeEnteredBossArea = false
+			if _G.FarmCakePrince == false then
+				SetCakeBringEnabled(false, nil)
+			end
+			continue
+		end
+
+		if not _G.FarmAPI.IsCharacterAlive() then
+			if CakeGoalType == "Boss" or CakeGoalType == "Anchor" or CakeEnteredBossArea then
+				CakeDiedDuringBoss = true
+				CakeEnteredBossArea = false
+			end
+			SetCakeBringEnabled(false, nil)
+			CakeActiveTargetCF = nil
+			CakeGoalType = nil
+			continue
+		end
+
+		local root = _G.FarmAPI.GetRoot()
+		if not root then
+			SetCakeBringEnabled(false, nil)
+			CakeActiveTargetCF = nil
+			continue
+		end
+
+		local aboveHeight = tonumber(_G.DOCAO_MOB) or 20
+		local boss = _G.FarmAPI.GetCakePrince()
+		local gateCF = _G.ToaDoCongVaoBoss or CFrame.new(-2151.82, 149.32, -12404.91)
+
+		-- 1. Có Cake Prince trong Workspace.Enemies (không phân biệt hoa/thường) -> bay cổng vào boss rồi bám đánh tới khi chết
+		if boss ~= nil then
+			CakeLockedMobName = nil
+			SetCakeBringEnabled(false, nil)
+
+			local bossHRP = boss:FindFirstChild("HumanoidRootPart")
+			local distToGate = (gateCF.Position - root.Position).Magnitude
+
+			if distToGate <= 80 then
+				CakeEnteredBossArea = true
+				CakeDiedDuringBoss = false
+			end
+
+			if CakeDiedDuringBoss or not CakeEnteredBossArea then
+				CakeGoalType = "Anchor"
+				CakeActiveTargetCF = gateCF
+			elseif bossHRP then
+				CakeGoalType = "Boss"
+				CakeActiveTargetCF = bossHRP.CFrame * CFrame.new(0, aboveHeight, 0)
+			else
+				CakeGoalType = "Anchor"
+				CakeActiveTargetCF = gateCF
+			end
+			continue
+		else
+			CakeDiedDuringBoss = false
+			CakeEnteredBossArea = false
+		end
+
+		-- 2. Chưa có Cake Prince & bật Auto Quest nhưng chưa có UI Quest -> bay tới NPC nhận Quest
+		if _G.FarmAPI.ShouldCheckQuest() and not _G.FarmAPI.HasQuestUI() then
+			CakeLockedMobName = nil
+			SetCakeBringEnabled(false, nil)
+			CakeGoalType = "Quest"
+			CakeActiveTargetCF = _G.ToaDoNhiemVu
+
+			if _G.ToaDoNhiemVu and (root.Position - _G.ToaDoNhiemVu.Position).Magnitude <= 4 and (tick() - lastCakeQuestTime >= 1.5) then
+				lastCakeQuestTime = tick()
+				local randomQuest = math.random(1, #cakeQuestData)
+				pcall(function()
+					commF:InvokeServer(unpack(cakeQuestData[randomQuest]))
+				end)
+				task.wait(0.35)
+			end
+			continue
+		end
+
+		-- 3. Đang khóa tên quái bánh -> bám quái cùng tên và bật _G.BatBring khi cách quái <= 100 stud
+		if CakeLockedMobName then
+			local sameNameMobs = GetAliveCakeMobsByName(CakeLockedMobName)
+			if #sameNameMobs == 0 then
+				CakeLockedMobName = nil
+				SetCakeBringEnabled(false, nil)
+				CakeActiveTargetCF = nil
+			else
+				local nearestSame = nil
+				local minDist = math.huge
+				for _, mob in ipairs(sameNameMobs) do
+					local hrp = mob:FindFirstChild("HumanoidRootPart")
+					if hrp then
+						local d = (hrp.Position - root.Position).Magnitude
+						if d < minDist then
+							minDist = d
+							nearestSame = mob
+						end
+					end
+				end
+
+				if nearestSame then
+					local mobHRP = nearestSame:FindFirstChild("HumanoidRootPart")
+					if mobHRP then
+						local mobCF = mobHRP.CFrame * CFrame.new(0, aboveHeight, 0)
+						CakeGoalType = "Mob"
+						CakeActiveTargetCF = mobCF
+
+						if (root.Position - mobHRP.Position).Magnitude <= 100 and (not _G.FarmAPI.ShouldCheckQuest() or _G.FarmAPI.HasQuestUI()) then
+							SetCakeBringEnabled(true, CakeLockedMobName)
+						end
+					end
+				end
+				continue
+			end
+		end
+
+		-- 4. Tìm quái gần nhất trong danh sách quái bánh
+		local mob, mobName = FindNearestCakeMobFromList()
+		if mob and mobName then
+			local mobHRP = mob:FindFirstChild("HumanoidRootPart")
+			if mobHRP then
+				CakeLockedMobName = mobName
+				local mobCF = mobHRP.CFrame * CFrame.new(0, aboveHeight, 0)
+				CakeGoalType = "Mob"
+				CakeActiveTargetCF = mobCF
+
+				if (root.Position - mobHRP.Position).Magnitude <= 100 and (not _G.FarmAPI.ShouldCheckQuest() or _G.FarmAPI.HasQuestUI()) then
+					SetCakeBringEnabled(true, CakeLockedMobName)
+				end
+			end
+		else
+			-- 5. Không có quái bánh -> bay tới điểm chờ FALLBACK_CF bằng hệ bay của ông
+			SetCakeBringEnabled(false, nil)
+			CakeGoalType = "Fallback"
+			CakeActiveTargetCF = _G.CAKE_FALLBACK_CF
+		end
+	end
+end)
+
+--// LOOP BAY & TỰ CẦM WEAPON (TỰ BỎ QUA KHI BẬT FAST ATTACK V2)
+task.spawn(function()
+	local wasFlyingCake = false
+	while true do
+		local dt = RunService.Heartbeat:Wait()
+		local canRun = _G.FarmCakePrince and not TempleFlyConnection and _G.FarmAPI.IsCharacterAlive()
+		local myRoot = canRun and _G.FarmAPI.GetRoot() or nil
+
+		if not myRoot or not CakeActiveTargetCF then
+			if wasFlyingCake then
+				wasFlyingCake = false
+				CancelActiveFlyTween()
+				if not HasActiveFlyTask() then
+					if DisableAntiGravity then pcall(DisableAntiGravity) end
+					if DisableNoclip then pcall(DisableNoclip) end
+				end
+			end
+			continue
+		end
+
+		wasFlyingCake = true
+		if EnableAntiGravity then pcall(EnableAntiGravity, myRoot) end
+		if EnableNoclip then pcall(EnableNoclip) end
+		myRoot.AssemblyLinearVelocity = Vector3.zero
+		myRoot.AssemblyAngularVelocity = Vector3.zero
+
+		if CakeGoalType == "Mob" or CakeGoalType == "Boss" then
+			SafeEquipCakeWeapon()
+		end
+
+		local baseSpeed = tonumber(_G.SPEED) or 200
+		local boostDist = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
+		local boostSpd = tonumber(_G.BOOST_SPEED) or BOOST_SPEED or 5000
+		local distNow = (CakeActiveTargetCF.Position - myRoot.Position).Magnitude
+		local speedNow = (distNow <= boostDist) and boostSpd or baseSpeed
+
+		StepFlyToCFrame(myRoot, CakeActiveTargetCF, dt, speedNow)
+	end
+end)
 
 CreateToggleIn(LeftScroll, "Nhận Quest Bone/Cake", _G.AutoQuestBone, function(Value)
     _G.AutoQuestBone = Value
@@ -2693,15 +3369,164 @@ dividerGradient.Transparency = NumberSequence.new({
     NumberSequenceKeypoint.new(1.0, 1.0),  -- Mép phải: mờ hẳn
 })
 
-CreateToggleIn(LeftScroll, "Farm Rương", MenuConfig.ChestEnabled, function(Value)
-    _G.FarmChest = Value
-    if Value and GetCurrentBeli then LastBeli = GetCurrentBeli() end
-    TargetChest = nil
-    TouchTimer = 0
-    MenuConfig.ChestEnabled = Value
-    SaveMenuConfig()
+_G.FarmChest = _G.FarmChest or false
+local CHEST_SCAN_INTERVAL = tonumber(Sec) or 0.15
+
+CreateToggleIn(LeftScroll, "Farm Rương", _G.FarmChest, function(Value)
+	_G.FarmChest = Value
+	if Value and GetCurrentBeli then LastBeli = GetCurrentBeli() end
+	TargetChest = nil
+	TouchTimer = 0
+	MenuConfig.ChestEnabled = Value
+	SaveMenuConfig()
+	if not Value then
+		if CancelActiveFlyTween then pcall(CancelActiveFlyTween) end
+		if HasActiveFlyTask and not HasActiveFlyTask() then
+			if DisableAntiGravity then pcall(DisableAntiGravity) end
+			if DisableNoclip then pcall(DisableNoclip) end
+		end
+	end
 end, nil, 6)
 
+local function IsChestActive(Chest)
+	if not Chest or not Chest.Parent then return false end
+	if IgnoredChests and IgnoredChests[Chest] then return false end
+	if Chest:GetAttribute("IsDisabled") then return false end
+	if SelectedIsland and not Chest:IsDescendantOf(SelectedIsland) then return false end
+	return true
+end
+
+local function FindNearestTaggedChest()
+	local char = LocalPlayer and LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local MyRoot = (hum and hum.Health > 0) and (GetRoot and GetRoot() or char:FindFirstChild("HumanoidRootPart")) or nil
+	if not MyRoot then return nil end
+
+	local Position = char:GetPivot().Position
+	local Distance, Nearest = math.huge, nil
+	local Chests = CollectionService:GetTagged("_ChestTagged")
+
+	for i = 1, #Chests do
+		local Chest = Chests[i]
+		if IsChestActive(Chest) then
+			local Magnitude = (Chest:GetPivot().Position - Position).Magnitude
+			if Magnitude < Distance then
+				Distance = Magnitude
+				Nearest = Chest
+			end
+		end
+	end
+
+	return Nearest
+end
+
+-- Loop quét rương gần nhất
+task.spawn(function()
+	while true do
+		task.wait(tonumber(Sec) or CHEST_SCAN_INTERVAL)
+		if not _G.FarmChest or TempleFlyConnection or _G.FarmCakePrince or _G.BayToiTrai then
+			TargetChest = nil
+			TouchTimer = 0
+			continue
+		end
+
+		pcall(function()
+			local char = LocalPlayer and LocalPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			if not char or not hum or hum.Health <= 0 then
+				TargetChest = nil
+				TouchTimer = 0
+				return
+			end
+
+			if not TargetChest or not IsChestActive(TargetChest) then
+				TargetChest = FindNearestTaggedChest()
+				TouchTimer = 0
+			end
+		end)
+	end
+end)
+
+-- Loop bay tới rương bằng hệ thống bay của ông (StepFlyToCFrame + AntiGravity + Noclip)
+task.spawn(function()
+	local wasFlyingChest = false
+	while true do
+		local dt = RunService.Heartbeat:Wait()
+		local char = LocalPlayer and LocalPlayer.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local isAlive = hum ~= nil and hum.Health > 0
+		local canRun = _G.FarmChest and isAlive and not TempleFlyConnection and not _G.FarmCakePrince and not _G.BayToiTrai
+		local myRoot = canRun and (GetRoot and GetRoot() or char:FindFirstChild("HumanoidRootPart")) or nil
+
+		if not myRoot then
+			TargetChest = nil
+			TouchTimer = 0
+			if wasFlyingChest then
+				wasFlyingChest = false
+				if CancelActiveFlyTween then pcall(CancelActiveFlyTween) end
+				if HasActiveFlyTask and not HasActiveFlyTask() then
+					if DisableAntiGravity then pcall(DisableAntiGravity) end
+					if DisableNoclip then pcall(DisableNoclip) end
+				end
+			end
+			continue
+		end
+
+		if not TargetChest or not IsChestActive(TargetChest) then
+			TargetChest = FindNearestTaggedChest()
+			TouchTimer = 0
+		end
+
+		if TargetChest then
+			wasFlyingChest = true
+			if EnableAntiGravity then pcall(EnableAntiGravity, myRoot) end
+			if EnableNoclip then pcall(EnableNoclip) end
+			myRoot.AssemblyLinearVelocity = Vector3.zero
+			myRoot.AssemblyAngularVelocity = Vector3.zero
+
+			local targetCF = TargetChest:GetPivot() * CFrame.new(0, tonumber(_G.DOCAO_CHEST) or 0, 0)
+			local distance = (targetCF.Position - myRoot.Position).Magnitude
+
+			if distance <= 4 then
+				TouchTimer = TouchTimer + dt
+
+				if firetouchinterest then
+					local touchPart = TargetChest:IsA("BasePart") and TargetChest
+						or TargetChest.PrimaryPart
+						or TargetChest:FindFirstChildOfClass("BasePart")
+					if touchPart then
+						pcall(firetouchinterest, myRoot, touchPart, 0)
+						pcall(firetouchinterest, myRoot, touchPart, 1)
+					end
+				end
+
+				if TouchTimer >= 0.5 then
+					if IgnoredChests then IgnoredChests[TargetChest] = true end
+					TargetChest = nil
+					TouchTimer = 0
+					if CancelActiveFlyTween then pcall(CancelActiveFlyTween) end
+					continue
+				end
+			else
+				TouchTimer = 0
+			end
+
+			if StepFlyToCFrame then
+				pcall(StepFlyToCFrame, myRoot, targetCF, dt)
+			end
+		else
+			TouchTimer = 0
+			if wasFlyingChest then
+				wasFlyingChest = false
+				if CancelActiveFlyTween then pcall(CancelActiveFlyTween) end
+				if HasActiveFlyTask and not HasActiveFlyTask() then
+					if DisableAntiGravity then pcall(DisableAntiGravity) end
+					if DisableNoclip then pcall(DisableNoclip) end
+				end
+			end
+		end
+	end
+end)
 
 --// CỘT PHẢI: CHẾ ĐỘ BAY, TỐC ĐỘ BAY, ĐỘ CAO FARM, KHOẢNG CÁCH BRING, TỐC ĐỘ THUYỀN, FAST ATTACK V1/V2/FRUIT
 -- 1. Chọn chế độ bay
@@ -2769,9 +3594,8 @@ for idx, modeName in ipairs({ "Tween", "Lerp" }) do
 end
 RefreshFlyModeUI(true)
 
-
 -- 2. Tốc độ bay
-CreateSliderIn(RightScroll, "Tốc độ bay", 150, 250, _G.SPEED, function(Value)
+CreateSliderIn(RightScroll, "Tốc độ bay", 100, 340, _G.SPEED, function(Value)
     _G.SPEED = Value
     MenuConfig.Speed = Value
     SaveMenuConfig()
@@ -2833,12 +3657,96 @@ end, nil, 9)
 -- ===================================================
 local FruitScroll = CreateSingleScroll(TabPages.Fruit)
 
-CreateToggleIn(FruitScroll, "Bay tới trái", MenuConfig.FruitEnabled, function(Value)
+CreateToggleIn(FruitScroll, "Bay tới trái", _G.BayToiTrai, function(Value)
     _G.BayToiTrai = Value
     TargetFruit = nil
     MenuConfig.FruitEnabled = Value
     SaveMenuConfig()
+    if not Value then
+        CancelActiveFlyTween()
+        if not HasActiveFlyTask() then
+            DisableAntiGravity()
+            DisableNoclip()
+        end
+    end
 end, nil, 1)
+
+local function FindNearestFruit()
+    local MyRoot = GetRoot()
+    if not MyRoot then return nil end
+
+    local Nearest = nil
+    local NearestDistance = math.huge
+
+    for _, x1 in pairs(Workspace:GetChildren()) do
+        if string.find(x1.Name, "Fruit") then
+            local Handle = x1:FindFirstChild("Handle")
+            if Handle and Handle:IsA("BasePart") then
+                local Distance = (Handle.Position - MyRoot.Position).Magnitude
+                if Distance < NearestDistance then
+                    NearestDistance = Distance
+                    Nearest = Handle
+                end
+            end
+        end
+    end
+
+    return Nearest
+end
+
+-- Loop bay tới trái (không có trái thì để nhân vật bình thường)
+task.spawn(function()
+    local wasFlyingFruit = false
+    while true do
+        local dt = RunService.Heartbeat:Wait()
+        local canRun = _G.BayToiTrai and not TempleFlyConnection and not _G.FarmCakePrince
+        local myRoot = canRun and GetRoot() or nil
+
+        if not myRoot then
+            TargetFruit = nil
+            if wasFlyingFruit then
+                wasFlyingFruit = false
+                CancelActiveFlyTween()
+                if not HasActiveFlyTask() then
+                    DisableAntiGravity()
+                    DisableNoclip()
+                end
+            end
+            continue
+        end
+
+        if not TargetFruit or not TargetFruit.Parent then
+            TargetFruit = FindNearestFruit()
+        end
+
+        if TargetFruit and TargetFruit:IsA("BasePart") then
+            wasFlyingFruit = true
+            EnableAntiGravity(myRoot)
+            EnableNoclip()
+            myRoot.AssemblyLinearVelocity = Vector3.zero
+            myRoot.AssemblyAngularVelocity = Vector3.zero
+
+            local targetCF = TargetFruit.CFrame * CFrame.new(0, tonumber(_G.DOCAO_FRUIT) or 0, 0)
+            local distance = (targetCF.Position - myRoot.Position).Magnitude
+
+            if distance <= 4 and firetouchinterest then
+                firetouchinterest(myRoot, TargetFruit, 0)
+                firetouchinterest(myRoot, TargetFruit, 1)
+            end
+
+            StepFlyToCFrame(myRoot, targetCF, dt)
+        else
+            if wasFlyingFruit then
+                wasFlyingFruit = false
+                CancelActiveFlyTween()
+                if not HasActiveFlyTask() then
+                    DisableAntiGravity()
+                    DisableNoclip()
+                end
+            end
+        end
+    end
+end)
 
 local replicated = ReplicatedStorage
 UpdStFruit = function()
@@ -2935,7 +3843,7 @@ task.spawn(function()
 end)
 
 -- ===================================================
--- 4. TAB ESP: ESP TRÁI, ESP NPC, ESP THUYỀN
+-- 4. TAB ESP
 -- ===================================================
 local EspScroll = CreateSingleScroll(TabPages.ESP)
 
@@ -2950,6 +3858,62 @@ CreateToggleIn(EspScroll, "ESP NPC Bán trái", MenuConfig.EspNpcEnabled, functi
     MenuConfig.EspNpcEnabled = Value
     SaveMenuConfig()
 end, nil, 2)
+
+CreateToggleIn(EspScroll, "ESP Người chơi", _G.EspPlayer, function(Value)
+    _G.EspPlayer = Value
+    MenuConfig.EspPlayerEnabled = Value
+    SaveMenuConfig()
+    pcall(EspPly)
+end, nil, 3)
+
+CreateToggleIn(EspScroll, "ESP Đảo / Địa điểm", _G.EspLocation, function(Value)
+    _G.EspLocation = Value
+    MenuConfig.EspLocationEnabled = Value
+    SaveMenuConfig()
+    pcall(LocationEsp)
+end, nil, 4)
+
+CreateToggleIn(EspScroll, "ESP Legendary Sword", _G.EspLegendarySword, function(Value)
+    _G.EspLegendarySword = Value
+    MenuConfig.EspLegendarySwordEnabled = Value
+    SaveMenuConfig()
+    pcall(LegenSword)
+end, nil, 5)
+
+CreateToggleIn(EspScroll, "ESP Haki Color", _G.EspHakiColor, function(Value)
+    _G.EspHakiColor = Value
+    MenuConfig.EspHakiColorEnabled = Value
+    SaveMenuConfig()
+    pcall(HakiClorEsp)
+end, nil, 6)
+
+CreateToggleIn(EspScroll, "ESP Hoa", _G.EspFlower, function(Value)
+    _G.EspFlower = Value
+    MenuConfig.EspFlowerEnabled = Value
+    SaveMenuConfig()
+    pcall(flowerEsp)
+end, nil, 7)
+
+CreateToggleIn(EspScroll, "ESP Gear", _G.EspGear, function(Value)
+    _G.EspGear = Value
+    MenuConfig.EspGearEnabled = Value
+    SaveMenuConfig()
+    pcall(gearEsp)
+end, nil, 8)
+
+CreateToggleIn(EspScroll, "ESP Berry", _G.EspBerry, function(Value)
+    _G.EspBerry = Value
+    MenuConfig.EspBerryEnabled = Value
+    SaveMenuConfig()
+    pcall(berriesEsp)
+end, nil, 9)
+
+CreateToggleIn(EspScroll, "ESP Rương", _G.EspChest, function(Value)
+    _G.EspChest = Value
+    MenuConfig.EspChestEnabled = Value
+    SaveMenuConfig()
+    pcall(ChestEsp)
+end, nil, 10)
 
 CreateToggleIn(EspScroll, "ESP Thuyền Của Bạn", _G.EspThuyen, function(Value)
     _G.EspThuyen = Value
@@ -2969,7 +3933,7 @@ CreateToggleIn(EspScroll, "ESP Thuyền Của Bạn", _G.EspThuyen, function(Val
     end
     MenuConfig.EspBoatEnabled = Value
     SaveMenuConfig()
-end, nil, 3)
+end, nil, 11)
 
 SwitchTab(ActiveTabKey)
 
