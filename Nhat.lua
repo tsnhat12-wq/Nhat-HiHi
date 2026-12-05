@@ -1634,7 +1634,7 @@ local function BringEnemiesStep()
             end
         end
 
-                for idx, group in ipairs(groups) do
+        for idx, group in ipairs(groups) do
             local target = targets[idx]
             if target and target.Root and target.Humanoid and target.Humanoid.Health > 0 then
                 local anchorDest = (idx == 1)
@@ -1664,7 +1664,9 @@ local function BringEnemiesStep()
                     target.Root.CFrame = target.Root.CFrame:Lerp(CFrame.new(anchorDest), alphaAnchor)
                 end
             end
-		end
+        end
+    end) 
+end 
 
 task.spawn(function()
     while task.wait(1 / 20) do
@@ -2567,8 +2569,8 @@ local function EquipSelectedWeaponIfNeeded()
         pcall(function()
             hum:EquipTool(desiredTool)
         end)
-    end	
-	end
+    end
+end
 
 CreateToggleIn(LeftScroll, "Farm bone", _G.FarmBone, function(Value)
 	_G.FarmBone = Value
@@ -2581,8 +2583,9 @@ CreateToggleIn(LeftScroll, "Farm bone", _G.FarmBone, function(Value)
 	SaveMenuConfig()
 	if Value then
 		_G.FarmQuaiGan = false
+		_G.FarmCakePrince = false
 		TargetMob = nil
-		SafeEquipSelectedWeapon()
+		EquipSelectedWeaponIfNeeded()
 	else
 		CancelActiveFlyTween()
 		if not HasActiveFlyTask() then
@@ -2591,7 +2594,7 @@ CreateToggleIn(LeftScroll, "Farm bone", _G.FarmBone, function(Value)
 		end
 	end
 end, nil, 3)
-
+	
 --// CẤU HÌNH & TRẠNG THÁI FARM BONE (DÙNG _G, HỆ BAY & KHỐI BRING CHUNG)
 _G.BONE_QUEST_NPC_CF = _G.BONE_QUEST_NPC_CF or CFrame.new(-9516.99316, 172.01718, 6078.46533)
 _G.BONE_FALLBACK_CF = _G.BONE_FALLBACK_CF or CFrame.new(-9495.6806640625, 453.58624267578125, 5977.3486328125)
@@ -2953,7 +2956,7 @@ local function EquipSelectedWeaponIfNeeded()
             hum:EquipTool(desiredTool)
         end)
     end
-	end
+end
 
 CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value)
 	_G.FarmCakePrince = Value
@@ -2979,7 +2982,9 @@ CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value
 		if type(ResetBringState) == "function" then
 			ResetBringState(nil)
 		end
-		SafeEquipCakeWeapon()
+		if EquipSelectedWeaponIfNeeded then
+			pcall(EquipSelectedWeaponIfNeeded)
+		end
 	end
 end, nil, 3.5)
 
@@ -4655,7 +4660,7 @@ task.spawn(function()
             if hasTarget then
                 if remote then
                     pcall(function()
-                        remote:FireServer(Vector3.new(0.01, -0.8, 0.01), 1)
+                        remote:FireServer(Vector3.new(0.01, -0.5, 0.01), 1)
                         remote:FireServer(false)
                     end)
                 end
