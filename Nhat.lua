@@ -1634,29 +1634,37 @@ local function BringEnemiesStep()
             end
         end
 
-        for idx, group in ipairs(groups) do
+                for idx, group in ipairs(groups) do
             local target = targets[idx]
             if target and target.Root and target.Humanoid and target.Humanoid.Health > 0 then
+                local anchorDest = (idx == 1)
+                    and (myRoot.Position - Vector3.new(0, aboveHeight, 0))
+                    or target.Position
+
                 for _, data in ipairs(group) do
                     local enemy, hum, root = data.Enemy, data.Humanoid, data.Root
                     if enemy and hum and root and hum.Health > 0 then
-                        local dist = (root.Position - target.Position).Magnitude
+                        local dist = (root.Position - anchorDest).Magnitude
                         DisableMobCollision(enemy)
                         hum.WalkSpeed = 0
                         hum.JumpPower = 0
                         if HasNetworkOwnership(root) then
                             local alpha = math.min((bringSpeed * (1 / 20)) / math.max(dist, 0.001), 1)
-                            root.CFrame = root.CFrame:Lerp(CFrame.new(target.Position), alpha)
+                            root.CFrame = root.CFrame:Lerp(CFrame.new(anchorDest), alpha)
                         end
                     end
                 end
+
                 DisableMobCollision(target.Enemy)
                 target.Humanoid.WalkSpeed = 0
                 target.Humanoid.JumpPower = 0
+                if idx == 1 and HasNetworkOwnership(target.Root) then
+                    local distAnchor = (target.Root.Position - anchorDest).Magnitude
+                    local alphaAnchor = math.min((bringSpeed * (1 / 20)) / math.max(distAnchor, 0.001), 1)
+                    target.Root.CFrame = target.Root.CFrame:Lerp(CFrame.new(anchorDest), alphaAnchor)
+                end
             end
-        end
-    end)
-end
+		end
 
 task.spawn(function()
     while task.wait(1 / 20) do
@@ -2416,10 +2424,15 @@ CreateToggleIn(LeftScroll, "Farm quái gần", _G.FarmQuaiGan, function(Value)
     TargetMob = nil
     _G.BatBring = false
     BringLockedMobName = nil
+    if type(ResetBringState) == "function" then
+        ResetBringState(nil)
+    end
     MenuConfig.MobEnabled = Value
     SaveMenuConfig()
     if Value then
-        if EquipSelectedWeaponIfNeeded then pcall(EquipSelectedWeaponIfNeeded) end
+        _G.FarmBone = false
+        _G.FarmCakePrince = false
+        EquipSelectedWeaponIfNeeded()
     else
         CancelActiveFlyTween()
         if not HasActiveFlyTask() then
@@ -2428,7 +2441,7 @@ CreateToggleIn(LeftScroll, "Farm quái gần", _G.FarmQuaiGan, function(Value)
         end
     end
 end, nil, 2)
-
+			
 local function IsBloxFruitsMob(Model)
     if not Model or not Model:IsA("Model") then return false end
     if Players:GetPlayerFromCharacter(Model) then return false end
@@ -2507,7 +2520,7 @@ task.spawn(function()
             myRoot.AssemblyAngularVelocity = Vector3.zero
 
             local targetCF = mobRoot.CFrame * CFrame.new(tonumber(_G.DOXATP) or 0, tonumber(_G.DOCAO_MOB) or 35, 0)
-            if (myRoot.Position - targetCF.Position).Magnitude <= 8 then
+            if (myRoot.Position - targetCF.Position).Magnitude <= 100 then
                 if not _G.FarmBone then
                     BringLockedMobName = nil
                 end
@@ -2533,21 +2546,29 @@ task.spawn(function()
 end)
 
 local function IsFastAttackV2Enabled()
-	if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true then
-		return true
-	end
-	if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
-		return true
-	end
-	return false
+    if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true or enabled == true then
+        return true
+    end
+    if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
+        return true
+    end
+    return false
 end
 
-local function SafeEquipSelectedWeapon()
-	if IsFastAttackV2Enabled() then return end
-	if EquipSelectedWeaponIfNeeded then
-		pcall(EquipSelectedWeaponIfNeeded)
+local function EquipSelectedWeaponIfNeeded()
+    if IsFastAttackV2Enabled() then return end
+    if not (_G.FarmQuaiGan or _G.FarmBone or _G.FarmCakePrince) then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health <= 0 then return end
+
+    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
+    if desiredTool and desiredTool.Parent ~= char then
+        pcall(function()
+            hum:EquipTool(desiredTool)
+        end)
+    end	
 	end
-end
 
 CreateToggleIn(LeftScroll, "Farm bone", _G.FarmBone, function(Value)
 	_G.FarmBone = Value
@@ -2910,21 +2931,29 @@ task.spawn(function()
 end)
 -- =================================================
 local function IsFastAttackV2Enabled()
-	if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true then
-		return true
-	end
-	if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
-		return true
-	end
-	return false
+    if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true or enabled == true then
+        return true
+    end
+    if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
+        return true
+    end
+    return false
 end
 
-local function SafeEquipCakeWeapon()
-	if IsFastAttackV2Enabled() then return end
-	if EquipSelectedWeaponIfNeeded then
-		pcall(EquipSelectedWeaponIfNeeded)
+local function EquipSelectedWeaponIfNeeded()
+    if IsFastAttackV2Enabled() then return end
+    if not (_G.FarmQuaiGan or _G.FarmBone or _G.FarmCakePrince) then return end
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not char or not hum or hum.Health <= 0 then return end
+
+    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
+    if desiredTool and desiredTool.Parent ~= char then
+        pcall(function()
+            hum:EquipTool(desiredTool)
+        end)
+    end
 	end
-end
 
 CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value)
 	_G.FarmCakePrince = Value
