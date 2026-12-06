@@ -2547,31 +2547,6 @@ task.spawn(function()
     end
 end)
 
-local function IsFastAttackV2Enabled()
-    if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true or enabled == true then
-        return true
-    end
-    if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
-        return true
-    end
-    return false
-end
-
-local function EquipSelectedWeaponIfNeeded()
-    if IsFastAttackV2Enabled() then return end
-    if not (_G.FarmQuaiGan or _G.FarmBone or _G.FarmCakePrince) then return end
-    local char = LocalPlayer.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum or hum.Health <= 0 then return end
-
-    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
-    if desiredTool and desiredTool.Parent ~= char then
-        pcall(function()
-            hum:EquipTool(desiredTool)
-        end)
-    end
-end
-
 CreateToggleIn(LeftScroll, "Farm bone", _G.FarmBone, function(Value)
 	_G.FarmBone = Value
 	_G.BatBring = false
@@ -2933,31 +2908,6 @@ task.spawn(function()
 	end
 end)
 -- =================================================
-local function IsFastAttackV2Enabled()
-    if _G.FastAttackV2Enabled == true or _G.FastAttackV2 == true or enabled == true then
-        return true
-    end
-    if type(MenuConfig) == "table" and MenuConfig.FastAttackEnabled == true then
-        return true
-    end
-    return false
-end
-
-local function EquipSelectedWeaponIfNeeded()
-    if IsFastAttackV2Enabled() then return end
-    if not (_G.FarmQuaiGan or _G.FarmBone or _G.FarmCakePrince) then return end
-    local char = LocalPlayer.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not char or not hum or hum.Health <= 0 then return end
-
-    local desiredTool = FindWeaponToolInBackpack(_G.SelectWeapon, _G.ChooseWP)
-    if desiredTool and desiredTool.Parent ~= char then
-        pcall(function()
-            hum:EquipTool(desiredTool)
-        end)
-    end
-end
-
 CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value)
 	_G.FarmCakePrince = Value
 	MenuConfig.CakePrinceEnabled = Value
