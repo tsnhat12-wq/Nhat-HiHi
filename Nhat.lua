@@ -2894,9 +2894,9 @@ task.spawn(function()
 		myRoot.AssemblyLinearVelocity = Vector3.zero
 		myRoot.AssemblyAngularVelocity = Vector3.zero
 
-		if BoneGoalType == "Mob" then
-			SafeEquipSelectedWeapon()
-		end
+		if BoneGoalType == "Mob" and EquipSelectedWeaponIfNeeded then
+          pcall(EquipSelectedWeaponIfNeeded)
+			end
 
 		local baseSpeed = tonumber(_G.SPEED) or 200
 		local boostDist = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
@@ -3314,9 +3314,9 @@ task.spawn(function()
 		myRoot.AssemblyLinearVelocity = Vector3.zero
 		myRoot.AssemblyAngularVelocity = Vector3.zero
 
-		if CakeGoalType == "Mob" or CakeGoalType == "Boss" then
-			SafeEquipCakeWeapon()
-		end
+		if (CakeGoalType == "Mob" or CakeGoalType == "Boss") and EquipSelectedWeaponIfNeeded then
+          pcall(EquipSelectedWeaponIfNeeded)
+			end		
 
 		local baseSpeed = tonumber(_G.SPEED) or 200
 		local boostDist = tonumber(_G.BOOST_DISTANCE) or BOOST_DISTANCE or 100
