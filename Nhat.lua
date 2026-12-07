@@ -1415,6 +1415,8 @@ _G.BatBring = _G.BatBring or false
 _G.Pham_Vi_Bring = tonumber(_G.Pham_Vi_Bring) or 1000
 _G.Bring_Speed = tonumber(_G.Bring_Speed) or 700
 _G.So_Luong_Mon = tonumber(_G.So_Luong_Mon) or tonumber(_G.SoLuongMon) or 1
+_G.DOCAO_MOB = tonumber(_G.DOCAO_MOB) or 20
+_G.Khoang_Cach_Quai = tonumber(_G.Khoang_Cach_Quai) or 5
 if _G.Gom_Tat_Ca_QuAI == nil then
     _G.Gom_Tat_Ca_QuAI = (_G.GomTatCaQuai ~= false)
 end
@@ -1422,6 +1424,15 @@ end
 local BringAnchorMobs = {}
 local BringLockedMobName = nil
 local BONE_TU_DONG_DOI_MON = (_G.TuDongDoiMon ~= false)
+
+local function GetSpreadOffset(index, total, spacing)
+    if total <= 1 or spacing <= 0 then
+        return Vector3.zero
+    end
+    local angle = ((index - 1) / total) * (math.pi * 2)
+    local radius = spacing * math.max(1, math.ceil(total / 8))
+    return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+end
 
 local function HasNetworkOwnership(part)
     if isnetworkowner then
@@ -1555,11 +1566,6 @@ local function BringEnemiesStep()
     local mons = UpdateBringAnchorMobs()
     if #mons == 0 and not onlyOneMob then return end
 
-    local aboveHeight = tonumber(_G.DOCAO_MOB) or 20
-    local bringRange = tonumber(_G.Pham_Vi_Bring) or 1000
-    local bringSpeed = tonumber(_G.Bring_Speed) or 700
-    local gomTatCa = (_G.Gom_Tat_Ca_QuAI ~= false)
-
     pcall(function()
         if sethiddenproperty then
             sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
@@ -1587,13 +1593,13 @@ local function BringEnemiesStep()
             local lastHum = lastMob:FindFirstChildOfClass("Humanoid")
             local lastRoot = lastMob:FindFirstChild("HumanoidRootPart")
             if lastHum and lastRoot and lastHum.Health > 0 then
-                local lastPos = myRoot.Position - Vector3.new(0, aboveHeight, 0)
+                local lastPos = myRoot.Position - Vector3.new(0, _G.DOCAO_MOB, 0)
                 local dist = (lastRoot.Position - lastPos).Magnitude
                 DisableMobCollision(lastMob)
                 lastHum.WalkSpeed = 0
                 lastHum.JumpPower = 0
                 if HasNetworkOwnership(lastRoot) then
-                    local alpha = math.min((bringSpeed * (1 / 20)) / math.max(dist, 0.001), 1)
+                    local alpha = math.min((_G.Bring_Speed * (1 / 20)) / math.max(dist, 0.001), 1)
                     lastRoot.CFrame = lastRoot.CFrame:Lerp(CFrame.new(lastPos), alpha)
                 end
             end
@@ -1625,8 +1631,8 @@ local function BringEnemiesStep()
                             closestTarget = t
                         end
                     end
-                    if closestTarget and closestDist <= bringRange then
-                        if gomTatCa or enemy.Name == closestTarget.Enemy.Name then
+                    if closestTarget and closestDist <= _G.Pham_Vi_Bring then
+                        if _G.Gom_Tat_Ca_QuAI or enemy.Name == closestTarget.Enemy.Name then
                             table.insert(groups[closestTarget.Index], { Enemy = enemy, Humanoid = hum, Root = root })
                         end
                     end
@@ -1638,19 +1644,21 @@ local function BringEnemiesStep()
             local target = targets[idx]
             if target and target.Root and target.Humanoid and target.Humanoid.Health > 0 then
                 local anchorDest = (idx == 1)
-                    and (myRoot.Position - Vector3.new(0, aboveHeight, 0))
+                    and (myRoot.Position - Vector3.new(0, _G.DOCAO_MOB, 0))
                     or target.Position
 
-                for _, data in ipairs(group) do
+                local totalInGroup = #group
+                for gIdx, data in ipairs(group) do
                     local enemy, hum, root = data.Enemy, data.Humanoid, data.Root
                     if enemy and hum and root and hum.Health > 0 then
-                        local dist = (root.Position - anchorDest).Magnitude
+                        local memberDest = anchorDest + GetSpreadOffset(gIdx, totalInGroup, _G.Khoang_Cach_Quai)
+                        local dist = (root.Position - memberDest).Magnitude
                         DisableMobCollision(enemy)
                         hum.WalkSpeed = 0
                         hum.JumpPower = 0
                         if HasNetworkOwnership(root) then
-                            local alpha = math.min((bringSpeed * (1 / 20)) / math.max(dist, 0.001), 1)
-                            root.CFrame = root.CFrame:Lerp(CFrame.new(anchorDest), alpha)
+                            local alpha = math.min((_G.Bring_Speed * (1 / 20)) / math.max(dist, 0.001), 1)
+                            root.CFrame = root.CFrame:Lerp(CFrame.new(memberDest), alpha)
                         end
                     end
                 end
@@ -1660,13 +1668,13 @@ local function BringEnemiesStep()
                 target.Humanoid.JumpPower = 0
                 if idx == 1 and HasNetworkOwnership(target.Root) then
                     local distAnchor = (target.Root.Position - anchorDest).Magnitude
-                    local alphaAnchor = math.min((bringSpeed * (1 / 20)) / math.max(distAnchor, 0.001), 1)
+                    local alphaAnchor = math.min((_G.Bring_Speed * (1 / 20)) / math.max(distAnchor, 0.001), 1)
                     target.Root.CFrame = target.Root.CFrame:Lerp(CFrame.new(anchorDest), alphaAnchor)
                 end
             end
         end
-    end) 
-end 
+    end)
+end
 
 task.spawn(function()
     while task.wait(1 / 20) do
@@ -1675,7 +1683,6 @@ task.spawn(function()
         end
     end
 end)
-
 -- ===================================================
 -- ĐOẠN 3A: NÚT BẬT MENU & MAINMENU
 -- ===================================================
@@ -2907,6 +2914,14 @@ task.spawn(function()
 		StepFlyToCFrame(myRoot, BoneActiveTargetCF, dt, speedNow)
 	end
 end)
+
+task.spawn(function()
+    while task.wait(1 / 20) do
+        if _G.BatBring and not TempleFlyConnection then
+            BringEnemiesStep()
+        end
+    end
+end)
 -- =================================================
 CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value)
 	_G.FarmCakePrince = Value
@@ -3326,6 +3341,14 @@ task.spawn(function()
 
 		StepFlyToCFrame(myRoot, CakeActiveTargetCF, dt, speedNow)
 	end
+end)
+
+task.spawn(function()
+    while task.wait(1 / 20) do
+        if _G.BatBring and not TempleFlyConnection then
+            BringEnemiesStep()
+        end
+    end
 end)
 
 CreateToggleIn(LeftScroll, "Nhận Quest Bone/Cake", _G.AutoQuestBone, function(Value)
