@@ -1,6 +1,7 @@
 -- ===================================================
 -- ĐOẠN 1A: SERVICE, CẤU HÌNH, CLEANUP GUI & BIẾN TRẠNG THÁI
 -- ===================================================
+do
 CoreGui = game:GetService("CoreGui")
 Players = game:GetService("Players")
 ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,7 @@ local Sec = 1
 local Observation = true
 local Boud = true
 local DestroyHit = true
+end
 
 local CONFIG_FILE = "sea_menu_config.json"
 
@@ -1410,279 +1412,307 @@ local function FindNearestFruit()
     return Nearest
 end
 
---// KHỐI BRING QUÁI DÙNG CHUNG (ĐẶT GẦN ĐẦU CODE)
-_G.BatBring = _G.BatBring or false
-_G.Pham_Vi_Bring = tonumber(_G.Pham_Vi_Bring) or 1000
-_G.Bring_Speed = tonumber(_G.Bring_Speed) or 700
-_G.So_Luong_Mon = tonumber(_G.So_Luong_Mon) or tonumber(_G.SoLuongMon) or 1
-_G.DOCAO_MOB = tonumber(_G.DOCAO_MOB) or 20
-_G.Khoang_Cach_Quai = tonumber(_G.Khoang_Cach_Quai) or 5
-if _G.Gom_Tat_Ca_QuAI == nil then
-    _G.Gom_Tat_Ca_QuAI = (_G.GomTatCaQuai ~= false)
+--// KHỐI BRING MOB V2 DÙNG CHUNG (THAY THẾ BRING CŨ)
+_G.BringEnemies = _G.BringEnemies or false
+_G.BatBring = _G.BringEnemies or false
+_G.PhamViBring = tonumber(_G.PhamViBring) or tonumber(_G.Pham_Vi_Bring) or 1000
+_G.TocDoBring = tonumber(_G.TocDoBring) or tonumber(_G.Bring_Speed) or 250
+_G.KhoangCachQuai = tonumber(_G.KhoangCachQuai) or 5
+if _G.GomTatCaQuai == nil then
+	_G.GomTatCaQuai = (_G.Gom_Tat_Ca_QuAI == nil) and true or _G.Gom_Tat_Ca_QuAI
+end
+_G.SoLuongMon = tonumber(_G.SoLuongMon) or tonumber(_G.So_Luong_Mon) or 1
+if _G.TuDongDoiMon == nil then
+	_G.TuDongDoiMon = true
 end
 
-local BringAnchorMobs = {}
+-- Đồng bộ ngược sang tên biến cũ để slider & farm dùng chung
+_G.Pham_Vi_Bring = _G.PhamViBring
+_G.Bring_Speed = _G.TocDoBring
+_G.Khoang_Cach_Quai = _G.KhoangCachQuai
+_G.Gom_Tat_Ca_QuAI = _G.GomTatCaQuAI
+_G.So_Luong_Mon = _G.SoLuongMon
+
+local CurrentMons = {}
 local BringLockedMobName = nil
-local BONE_TU_DONG_DOI_MON = (_G.TuDongDoiMon ~= false)
 
-local function GetSpreadOffset(index, total, spacing)
-    if total <= 1 or spacing <= 0 then
-        return Vector3.zero
-    end
-    local angle = ((index - 1) / total) * (math.pi * 2)
-    local radius = spacing * math.max(1, math.ceil(total / 8))
-    return Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+local function IsValidMon(Mon)
+	if not Mon or not Mon.Parent then return false end
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not Enemies or not Mon:IsDescendantOf(Enemies) then return false end
+	if Players:GetPlayerFromCharacter(Mon) then return false end
+
+	local Humanoid = Mon:FindFirstChildOfClass("Humanoid")
+	local Root = Mon:FindFirstChild("HumanoidRootPart")
+	return Humanoid and Root and Humanoid.Health > 0
 end
 
-local function HasNetworkOwnership(part)
-    if isnetworkowner then
-        local ok, res = pcall(function() return isnetworkowner(part) end)
-        if ok then return res end
-    end
-    return part.ReceiveAge == 0 and not part.Anchored and part.AssemblyLinearVelocity.Magnitude > 0
+local function IsNameUsed(Name, IgnoreIndex)
+	for Index, Mon in ipairs(CurrentMons) do
+		if Index ~= IgnoreIndex and IsValidMon(Mon) and Mon.Name == Name then
+			return true
+		end
+	end
+	return false
 end
 
-local function DisableMobCollision(mob)
-    for _, part in ipairs(mob:GetDescendants()) do
-        if part:IsA("BasePart") then
-            part.CanCollide = false
-        end
-    end
+local function GetNearestNewMon(IgnoreIndex)
+	local MyRoot = GetRoot()
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not MyRoot or not Enemies then return nil end
+
+	local Closest, ClosestDistance = nil, math.huge
+	for _, Enemy in ipairs(Enemies:GetChildren()) do
+		if BringLockedMobName and Enemy.Name ~= BringLockedMobName then
+			continue
+		end
+		local Humanoid = Enemy:FindFirstChildOfClass("Humanoid")
+		local Root = Enemy:FindFirstChild("HumanoidRootPart")
+		if Humanoid and Root and Humanoid.Health > 0 and not IsNameUsed(Enemy.Name, IgnoreIndex) then
+			local Dist = (Root.Position - MyRoot.Position).Magnitude
+			if Dist < ClosestDistance then
+				ClosestDistance = Dist
+				Closest = Enemy
+			end
+		end
+	end
+	return Closest
 end
 
-local function GetAliveEnemiesList(enemiesFolder)
-    local list = {}
-    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-        if IsBloxFruitsMob(enemy) and enemy:FindFirstChild("HumanoidRootPart") then
-            table.insert(list, enemy)
-        end
-    end
-    return list
+local function GetCloserMon(CurrentMon, IgnoreIndex)
+	local MyRoot = GetRoot()
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not MyRoot or not Enemies then return nil end
+	if not IsValidMon(CurrentMon) then return GetNearestNewMon(IgnoreIndex) end
+
+	local CurrentRoot = CurrentMon:FindFirstChild("HumanoidRootPart")
+	if not CurrentRoot then return nil end
+
+	local Closest, ClosestDistance = nil, (CurrentRoot.Position - MyRoot.Position).Magnitude
+	for _, Enemy in ipairs(Enemies:GetChildren()) do
+		if Enemy ~= CurrentMon then
+			if BringLockedMobName and Enemy.Name ~= BringLockedMobName then
+				continue
+			end
+			local Humanoid = Enemy:FindFirstChildOfClass("Humanoid")
+			local Root = Enemy:FindFirstChild("HumanoidRootPart")
+			if Humanoid and Root and Humanoid.Health > 0 and not IsNameUsed(Enemy.Name, IgnoreIndex) then
+				local Dist = (Root.Position - MyRoot.Position).Magnitude
+				if Dist < ClosestDistance then
+					ClosestDistance = Dist
+					Closest = Enemy
+				end
+			end
+		end
+	end
+	return Closest
 end
 
-local function IsBringNameUsed(name, ignoreIndex)
-    for idx, mon in ipairs(BringAnchorMobs) do
-        if idx ~= ignoreIndex and IsBloxFruitsMob(mon) and mon.Name == name then
-            return true
-        end
-    end
-    return false
+local function UpdateMons()
+	local targetCount = math.max(tonumber(_G.SoLuongMon) or tonumber(_G.So_Luong_Mon) or 1, 1)
+
+	for Index = 1, targetCount do
+		local Mon = CurrentMons[Index]
+		if not IsValidMon(Mon) then
+			CurrentMons[Index] = GetNearestNewMon(Index)
+		elseif _G.TuDongDoiMon then
+			local CloserMon = GetCloserMon(Mon, Index)
+			if CloserMon then
+				CurrentMons[Index] = CloserMon
+			end
+		end
+	end
+
+	for Index = #CurrentMons, targetCount + 1, -1 do
+		CurrentMons[Index] = nil
+	end
+
+	return CurrentMons
 end
 
-local function GetNearestNewBringMon(ignoreIndex)
-    local myRoot = GetRoot()
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not myRoot or not enemiesFolder then return nil end
-
-    local closest = nil
-    local closestDist = math.huge
-    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-        if BringLockedMobName and enemy.Name ~= BringLockedMobName then
-            continue
-        end
-        local root = enemy:FindFirstChild("HumanoidRootPart")
-        if root and IsBloxFruitsMob(enemy) and not IsBringNameUsed(enemy.Name, ignoreIndex) then
-            local dist = (root.Position - myRoot.Position).Magnitude
-            if dist < closestDist then
-                closestDist = dist
-                closest = enemy
-            end
-        end
-    end
-    return closest
+local function Network(part)
+	if not part or part.Anchored then return false end
+	if isnetworkowner then
+		local okOwner, res = pcall(isnetworkowner, part)
+		if okOwner then return res end
+	end
+	return part.ReceiveAge == 0
 end
 
-local function GetCloserBringMon(currentMon, ignoreIndex)
-    local myRoot = GetRoot()
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not myRoot or not enemiesFolder then return nil end
-    if not IsBloxFruitsMob(currentMon) then
-        return GetNearestNewBringMon(ignoreIndex)
-    end
-    local currentRoot = currentMon:FindFirstChild("HumanoidRootPart")
-    if not currentRoot then return nil end
-
-    local currentDist = (currentRoot.Position - myRoot.Position).Magnitude
-    local closest = nil
-    local closestDist = currentDist
-    for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-        if enemy ~= currentMon then
-            if BringLockedMobName and enemy.Name ~= BringLockedMobName then
-                continue
-            end
-            local root = enemy:FindFirstChild("HumanoidRootPart")
-            if root and IsBloxFruitsMob(enemy) and not IsBringNameUsed(enemy.Name, ignoreIndex) then
-                local dist = (root.Position - myRoot.Position).Magnitude
-                if dist < closestDist then
-                    closestDist = dist
-                    closest = enemy
-                end
-            end
-        end
-    end
-    return closest
+local function GetAliveMobs(Enemies)
+	local AliveMobs = {}
+	for _, Enemy in ipairs(Enemies:GetChildren()) do
+		local Humanoid = Enemy:FindFirstChildOfClass("Humanoid")
+		local Root = Enemy:FindFirstChild("HumanoidRootPart")
+		if Humanoid and Root and Humanoid.Health > 0 then
+			table.insert(AliveMobs, Enemy)
+		end
+	end
+	return AliveMobs
 end
 
-local function UpdateBringAnchorMobs()
-    local soLuongMon = tonumber(_G.So_Luong_Mon) or 1
-    for idx = 1, soLuongMon do
-        local mon = BringAnchorMobs[idx]
-        if not IsBloxFruitsMob(mon) then
-            BringAnchorMobs[idx] = GetNearestNewBringMon(idx)
-        elseif BONE_TU_DONG_DOI_MON then
-            local closer = GetCloserBringMon(mon, idx)
-            if closer then
-                BringAnchorMobs[idx] = closer
-            end
-        end
-    end
-    for idx = #BringAnchorMobs, soLuongMon + 1, -1 do
-        BringAnchorMobs[idx] = nil
-    end
-    for idx = 1, soLuongMon do
-        if not BringAnchorMobs[idx] then
-            BringAnchorMobs[idx] = GetNearestNewBringMon(idx)
-        end
-    end
-    return BringAnchorMobs
+local function DisableMobCollision(Mob)
+	if not Mob then return end
+	for _, Part in ipairs(Mob:GetDescendants()) do
+		if Part:IsA("BasePart") then
+			Part.CanCollide = false
+		end
+	end
+end
+
+local function MoveRootTowards(Root, TargetPos)
+	if not Network(Root) then return end
+	local baseSpeed = tonumber(_G.TocDoBring) or tonumber(_G.Bring_Speed) or 250
+	local Distance = (Root.Position - TargetPos).Magnitude
+	local speed = (Distance <= 50) and math.min(baseSpeed, 50) or baseSpeed
+	local Alpha = math.min((speed * (1 / 20)) / math.max(Distance, 0.001), 1)
+	Root.CFrame = Root.CFrame:Lerp(CFrame.new(TargetPos), Alpha)
 end
 
 function ResetBringState(lockName)
-    _G.BatBring = false
-    BringLockedMobName = lockName
-    table.clear(BringAnchorMobs)
+	_G.BatBring = false
+	_G.BringEnemies = false
+	BringLockedMobName = lockName
+	table.clear(CurrentMons)
+end
+
+local function BringEnemy()
+	if TempleFlyConnection then return end
+	local active = (_G.BringEnemies == true) or (_G.BatBring == true)
+	if not active then return end
+
+	local Enemies = Workspace:FindFirstChild("Enemies")
+	if not Enemies then return end
+
+	local MyRoot = GetRoot()
+	if not MyRoot then return end
+
+	local AliveMobs = GetAliveMobs(Enemies)
+	local OnlyOneMob = #AliveMobs == 1
+
+	local Mons = UpdateMons()
+	if #Mons == 0 and not OnlyOneMob then return end
+
+	pcall(function()
+		if sethiddenproperty then
+			sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+		end
+
+		if OnlyOneMob then
+			local LastMob = AliveMobs[1]
+			local LastHumanoid = LastMob:FindFirstChildOfClass("Humanoid")
+			local LastRoot = LastMob:FindFirstChild("HumanoidRootPart")
+			if LastHumanoid and LastRoot and LastHumanoid.Health > 0 then
+				DisableMobCollision(LastMob)
+				LastHumanoid.WalkSpeed = 0
+				LastHumanoid.JumpPower = 0
+				MoveRootTowards(LastRoot, MyRoot.Position)
+			end
+			return
+		end
+
+		local Targets = {}
+		for Index, Mon in ipairs(Mons) do
+			if IsValidMon(Mon) then
+				local Root = Mon:FindFirstChild("HumanoidRootPart")
+				local Humanoid = Mon:FindFirstChildOfClass("Humanoid")
+				table.insert(Targets, {
+					Index = Index,
+					Enemy = Mon,
+					Root = Root,
+					Humanoid = Humanoid,
+					Position = Root.Position
+				})
+			end
+		end
+		if #Targets == 0 then return end
+
+		local Groups = {}
+		for i = 1, #Targets do
+			Groups[i] = {}
+		end
+
+		local range = tonumber(_G.PhamViBring) or tonumber(_G.Pham_Vi_Bring) or 1000
+		for _, Enemy in ipairs(Enemies:GetChildren()) do
+			local isTarget = false
+			for _, Target in ipairs(Targets) do
+				if Enemy == Target.Enemy then
+					isTarget = true
+					break
+				end
+			end
+
+			if not isTarget then
+				local Humanoid = Enemy:FindFirstChildOfClass("Humanoid")
+				local Root = Enemy:FindFirstChild("HumanoidRootPart")
+				if Humanoid and Root and Humanoid.Health > 0 then
+					local ClosestTarget, ClosestDistance = nil, math.huge
+					for _, Target in ipairs(Targets) do
+						local Dist = (Root.Position - Target.Position).Magnitude
+						if Dist < ClosestDistance then
+							ClosestDistance = Dist
+							ClosestTarget = Target
+						end
+					end
+
+					if ClosestTarget and ClosestDistance <= range then
+						if _G.GomTatCaQuai or Enemy.Name == ClosestTarget.Enemy.Name then
+							table.insert(Groups[ClosestTarget.Index], {
+								Enemy = Enemy,
+								Humanoid = Humanoid,
+								Root = Root
+							})
+						end
+					end
+				end
+			end
+		end
+
+		local spacing = tonumber(_G.KhoangCachQuai) or tonumber(_G.Khoang_Cach_Quai) or 5
+
+		for TargetIndex, Group in ipairs(Groups) do
+			local Target = Targets[TargetIndex]
+			if Target and Target.Root and Target.Humanoid and Target.Humanoid.Health > 0 then
+				local Count = #Group
+
+				for Index, Data in ipairs(Group) do
+					local Enemy, Humanoid, Root = Data.Enemy, Data.Humanoid, Data.Root
+					if Enemy and Humanoid and Root and Humanoid.Health > 0 then
+						local offsetAngle = (Index - 1) * (math.pi * 2 / math.max(Count, 1))
+						local GatherPos = Vector3.new(
+							Target.Position.X + math.cos(offsetAngle) * spacing,
+							Target.Position.Y,
+							Target.Position.Z + math.sin(offsetAngle) * spacing
+						)
+
+						DisableMobCollision(Enemy)
+						Humanoid.WalkSpeed = 0
+						Humanoid.JumpPower = 0
+						MoveRootTowards(Root, GatherPos)
+					end
+				end
+
+				DisableMobCollision(Target.Enemy)
+				Target.Humanoid.WalkSpeed = 0
+				Target.Humanoid.JumpPower = 0
+			end
+		end
+	end)
 end
 
 local function BringEnemiesStep()
-    if not _G.BatBring or TempleFlyConnection then return end
-    local enemiesFolder = Workspace:FindFirstChild("Enemies")
-    if not enemiesFolder then return end
-
-    local myRoot = GetRoot()
-    if not myRoot then return end
-
-    local aliveMobs = GetAliveEnemiesList(enemiesFolder)
-    local onlyOneMob = (#aliveMobs == 1)
-    local mons = UpdateBringAnchorMobs()
-    if #mons == 0 and not onlyOneMob then return end
-
-    pcall(function()
-        if sethiddenproperty then
-            sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
-        end
-
-        local targets = {}
-        for idx, mon in ipairs(mons) do
-            if IsBloxFruitsMob(mon) then
-                local root = mon:FindFirstChild("HumanoidRootPart")
-                local hum = mon:FindFirstChildOfClass("Humanoid")
-                if root and hum then
-                    table.insert(targets, {
-                        Index = idx,
-                        Enemy = mon,
-                        Root = root,
-                        Humanoid = hum,
-                        Position = root.Position,
-                    })
-                end
-            end
-        end
-
-        if onlyOneMob then
-            local lastMob = aliveMobs[1]
-            local lastHum = lastMob:FindFirstChildOfClass("Humanoid")
-            local lastRoot = lastMob:FindFirstChild("HumanoidRootPart")
-            if lastHum and lastRoot and lastHum.Health > 0 then
-                local lastPos = myRoot.Position - Vector3.new(0, _G.DOCAO_MOB, 0)
-                local dist = (lastRoot.Position - lastPos).Magnitude
-                DisableMobCollision(lastMob)
-                lastHum.WalkSpeed = 0
-                lastHum.JumpPower = 0
-                if HasNetworkOwnership(lastRoot) then
-                    local alpha = math.min((_G.Bring_Speed * (1 / 20)) / math.max(dist, 0.001), 1)
-                    lastRoot.CFrame = lastRoot.CFrame:Lerp(CFrame.new(lastPos), alpha)
-                end
-            end
-            return
-        end
-
-        if #targets == 0 then return end
-
-        local groups = {}
-        for idx = 1, #targets do
-            groups[idx] = {}
-        end
-
-        for _, enemy in ipairs(enemiesFolder:GetChildren()) do
-            local isTarget = false
-            for _, t in ipairs(targets) do
-                if enemy == t.Enemy then isTarget = true; break end
-            end
-            if not isTarget and IsBloxFruitsMob(enemy) then
-                local root = enemy:FindFirstChild("HumanoidRootPart")
-                local hum = enemy:FindFirstChildOfClass("Humanoid")
-                if root and hum then
-                    local closestTarget = nil
-                    local closestDist = math.huge
-                    for _, t in ipairs(targets) do
-                        local d = (root.Position - t.Position).Magnitude
-                        if d < closestDist then
-                            closestDist = d
-                            closestTarget = t
-                        end
-                    end
-                    if closestTarget and closestDist <= _G.Pham_Vi_Bring then
-                        if _G.Gom_Tat_Ca_QuAI or enemy.Name == closestTarget.Enemy.Name then
-                            table.insert(groups[closestTarget.Index], { Enemy = enemy, Humanoid = hum, Root = root })
-                        end
-                    end
-                end
-            end
-        end
-
-        for idx, group in ipairs(groups) do
-            local target = targets[idx]
-            if target and target.Root and target.Humanoid and target.Humanoid.Health > 0 then
-                local anchorDest = (idx == 1)
-                    and (myRoot.Position - Vector3.new(0, _G.DOCAO_MOB, 0))
-                    or target.Position
-
-                local totalInGroup = #group
-                for gIdx, data in ipairs(group) do
-                    local enemy, hum, root = data.Enemy, data.Humanoid, data.Root
-                    if enemy and hum and root and hum.Health > 0 then
-                        local memberDest = anchorDest + GetSpreadOffset(gIdx, totalInGroup, _G.Khoang_Cach_Quai)
-                        local dist = (root.Position - memberDest).Magnitude
-                        DisableMobCollision(enemy)
-                        hum.WalkSpeed = 0
-                        hum.JumpPower = 0
-                        if HasNetworkOwnership(root) then
-                            local alpha = math.min((_G.Bring_Speed * (1 / 20)) / math.max(dist, 0.001), 1)
-                            root.CFrame = root.CFrame:Lerp(CFrame.new(memberDest), alpha)
-                        end
-                    end
-                end
-
-                DisableMobCollision(target.Enemy)
-                target.Humanoid.WalkSpeed = 0
-                target.Humanoid.JumpPower = 0
-                if idx == 1 and HasNetworkOwnership(target.Root) then
-                    local distAnchor = (target.Root.Position - anchorDest).Magnitude
-                    local alphaAnchor = math.min((_G.Bring_Speed * (1 / 20)) / math.max(distAnchor, 0.001), 1)
-                    target.Root.CFrame = target.Root.CFrame:Lerp(CFrame.new(anchorDest), alphaAnchor)
-                end
-            end
-        end
-    end)
+	BringEnemy()
 end
 
 task.spawn(function()
-    while task.wait(1 / 20) do
-        if _G.BatBring and not TempleFlyConnection then
-            BringEnemiesStep()
-        end
-    end
+	while task.wait(1 / 20) do
+		if (_G.BringEnemies) and not TempleFlyConnection then
+			BringEnemy()
+		end
+	end
 end)
+
+
 -- ===================================================
 -- ĐOẠN 3A: NÚT BẬT MENU & MAINMENU
 -- ===================================================
@@ -2431,7 +2461,7 @@ end)
 CreateToggleIn(LeftScroll, "Farm quái gần", _G.FarmQuaiGan, function(Value)
     _G.FarmQuaiGan = Value
     TargetMob = nil
-    _G.BatBring = false
+    _G.BringEnemies = false
     BringLockedMobName = nil
     if type(ResetBringState) == "function" then
         ResetBringState(nil)
@@ -2488,7 +2518,7 @@ local function FindNearestMob()
     return Nearest
 end
 
--- Loop bay tới quái gần (không có quái thì để nhân vật bình thường, tới nơi thì bật _G.BatBring)
+-- Loop bay tới quái gần (không có quái thì để nhân vật bình thường, tới nơi thì bật _G.BringEnemies)
 task.spawn(function()
     local wasFlyingMob = false
     while true do
@@ -2499,7 +2529,7 @@ task.spawn(function()
         if not myRoot then
             TargetMob = nil
             if _G.FarmQuaiGan == false then
-                _G.BatBring = false
+                _G.BringEnemies = false
             end
             if wasFlyingMob then
                 wasFlyingMob = false
@@ -2515,7 +2545,7 @@ task.spawn(function()
         if not TargetMob or not TargetMob.Parent or not IsBloxFruitsMob(TargetMob) then
             TargetMob = FindNearestMob()
             if not _G.FarmBone then
-                _G.BatBring = false
+                _G.BringEnemies = false
                 BringLockedMobName = nil
             end
         end
@@ -2533,13 +2563,13 @@ task.spawn(function()
                 if not _G.FarmBone then
                     BringLockedMobName = nil
                 end
-                _G.BatBring = true
+                _G.BringEnemies = true
             end
 
             StepFlyToCFrame(myRoot, targetCF, dt)
         else
             if not _G.FarmBone then
-                _G.BatBring = false
+                _G.BringEnemies = false
                 BringLockedMobName = nil
             end
             if wasFlyingMob then
@@ -2591,7 +2621,7 @@ end
 if _G.AutoQuestBone == nil then
 	_G.AutoQuestBone = true
 end
-_G.BatBring = _G.BatBring or false
+_G.BringEnemies = _G.BringEnemies or false
 
 _G.BoneAPI = _G.BoneAPI or {}
 
@@ -2815,7 +2845,7 @@ task.spawn(function()
 			continue
 		end
 
-		-- 2. Đang khóa tên quái bone -> bám quái cùng tên và bật _G.BatBring khi cách quái <= 100 stud
+		-- 2. Đang khóa tên quái bone -> bám quái cùng tên và bật _G.BringEnemies khi cách quái <= 100 stud
 		if BoneLockedMobName then
 			local sameNameMobs = GetAliveBoneMobsByName(BoneLockedMobName)
 			if #sameNameMobs == 0 then
@@ -2915,13 +2945,6 @@ task.spawn(function()
 	end
 end)
 
-task.spawn(function()
-    while task.wait(1 / 20) do
-        if _G.BatBring and not TempleFlyConnection then
-            BringEnemiesStep()
-        end
-    end
-end)
 -- =================================================
 CreateToggleIn(LeftScroll, "Farm Cake Prince", _G.FarmCakePrince, function(Value)
 	_G.FarmCakePrince = Value
@@ -2971,7 +2994,7 @@ end
 if _G.AutoSpawnCP == nil then
 	_G.AutoSpawnCP = true
 end
-_G.BatBring = _G.BatBring or false
+_G.BatBring = _G.BringEnemies or false
 
 _G.FarmAPI = _G.FarmAPI or {}
 
@@ -3243,7 +3266,7 @@ task.spawn(function()
 			continue
 		end
 
-		-- 3. Đang khóa tên quái bánh -> bám quái cùng tên và bật _G.BatBring khi cách quái <= 100 stud
+		-- 3. Đang khóa tên quái bánh -> bám quái cùng tên và bật _G.BringEnemies khi cách quái <= 100 stud
 		if CakeLockedMobName then
 			local sameNameMobs = GetAliveCakeMobsByName(CakeLockedMobName)
 			if #sameNameMobs == 0 then
@@ -3341,14 +3364,6 @@ task.spawn(function()
 
 		StepFlyToCFrame(myRoot, CakeActiveTargetCF, dt, speedNow)
 	end
-end)
-
-task.spawn(function()
-    while task.wait(1 / 20) do
-        if _G.BatBring and not TempleFlyConnection then
-            BringEnemiesStep()
-        end
-    end
 end)
 
 CreateToggleIn(LeftScroll, "Nhận Quest Bone/Cake", _G.AutoQuestBone, function(Value)
@@ -4387,7 +4402,7 @@ function NormalFastAttackModule.ExecuteFastAttack()
     if not attackRemote or not hitRemote then return end
 
     pcall(function()
-        attackRemote:FireServer(0.000000002)
+        attackRemote:FireServer(-1)
         hitRemote:FireServer(targetParts[1][2],targetParts)
     end)
 end
