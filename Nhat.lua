@@ -1562,9 +1562,9 @@ end
 
 local function MoveRootTowards(Root, TargetPos)
 	if not Network(Root) then return end
-	local baseSpeed = tonumber(_G.TocDoBring) or tonumber(_G.Bring_Speed) or 250
+	local baseSpeed = tonumber(_G.TocDoBring) or tonumber(_G.Bring_Speed) or 700
 	local Distance = (Root.Position - TargetPos).Magnitude
-	local speed = (Distance <= 50) and math.min(baseSpeed, 50) or baseSpeed
+	local speed = (Distance <= 50) and math.min(baseSpeed, 250) or baseSpeed
 	local Alpha = math.min((speed * (1 / 20)) / math.max(Distance, 0.001), 1)
 	Root.CFrame = Root.CFrame:Lerp(CFrame.new(TargetPos), Alpha)
 end
@@ -2647,8 +2647,10 @@ local BoneLastQuestTime = 0
 local function SetBoneBringEnabled(enabledFlag, lockName)
 	if enabledFlag then
 		BringLockedMobName = lockName
+		_G.BringEnemies = true
 		_G.BatBring = true
 	else
+		_G.BringEnemies = false
 		_G.BatBring = false
 		if lockName ~= nil then
 			BringLockedMobName = lockName
@@ -3022,8 +3024,10 @@ local CakeEnteredBossArea = false
 local function SetCakeBringEnabled(enabledFlag, lockName)
 	if enabledFlag then
 		BringLockedMobName = lockName
+		_G.BringEnemies = true
 		_G.BatBring = true
 	else
+		_G.BringEnemies = false
 		_G.BatBring = false
 		if lockName ~= nil then
 			BringLockedMobName = lockName
